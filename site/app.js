@@ -22,6 +22,11 @@ function element(tag, text, className) {
 async function request(path, options) {
   const response = await fetch(new URL(path, document.baseURI), options);
   const data = await response.json();
+  if (options || path.startsWith('appointments/availability')) {
+    get('http-status').textContent = (options?.method || 'GET') + ' /' + path + ' → HTTP ' + response.status;
+    get('http-body').hidden = false;
+    get('http-body').textContent = JSON.stringify(data, null, 2);
+  }
   if (!response.ok) throw new Error(data.message ?? `A API respondeu HTTP ${response.status}.`);
   return data;
 }
@@ -139,6 +144,12 @@ async function showMetrics() {
         [result.requestsPerSecond, 2, ''], [result.errorPercent, 0, '%']
       ]) row.append(element('td', metricsFormat(digits).format(value) + unit));
       get('metrics').append(row);
+      const caption = element('p', result.users + ' usuários · p95 ' + metricsFormat(3).format(result.p95Ms) + ' ms');
+      const meter = document.createElement('meter');
+      meter.max = Math.max(...experiments.map(item => item.p95Ms));
+      meter.value = result.p95Ms;
+      meter.setAttribute('aria-label', caption.textContent);
+      get('p95-chart').append(caption, meter);
     }
   } catch {
     get('metrics-status').textContent = 'A tabela de métricas está indisponível.';
@@ -147,3 +158,6 @@ async function showMetrics() {
 
 showCatalog();
 showMetrics();
+document.getElementById('show-catalog').onclick = async () => {
+  try { await request('services', {method:'GET'}); } catch(error) { feedback(error.message,'error'); }
+};

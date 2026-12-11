@@ -4,6 +4,8 @@ import { pipeline } from 'node:stream/promises';
 const assets = new Map([
   ['/ui.css', ['../site/style.css', 'text/css; charset=utf-8']],
   ['/ui.js', ['../site/app.js', 'text/javascript; charset=utf-8']],
+  ['/lab-ui.js', ['../site/lab.js', 'text/javascript; charset=utf-8']],
+  ['/materiais/agendamentos.feature', ['../test/agendamentos.feature', 'text/plain; charset=utf-8']],
   ['/materiais/api.txt', ['../evidencias/api.txt', 'text/plain; charset=utf-8']],
   ['/materiais/bdd.txt', ['../evidencias/bdd.txt', 'text/plain; charset=utf-8']],
   ['/materiais/fault-injection.txt', ['../evidencias/fault-injection.txt', 'text/plain; charset=utf-8']],

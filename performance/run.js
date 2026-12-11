@@ -7,8 +7,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { createInterface } from 'node:readline';
+import { setTimeout as delay } from 'node:timers/promises';
 
-const durationMs = 60_000;
+const lab = process.argv.includes('--laboratorio');
+const durationMs = lab ? 8_000 : 60_000;
+const pauseMs = lab ? 80 : 0;
 const endpoint = '/services';
 const serverEntry = fileURLToPath(new URL('../src/server.js', import.meta.url));
 const evidence = fileURLToPath(new URL('../evidencias', import.meta.url));
@@ -36,13 +39,14 @@ async function experiment(url, users, windowMs, reportProgress = false) {
   const deadline = began + windowMs;
   const progress = reportProgress && setInterval(() => {
     console.log(`  ${Math.round((performance.now() - began) / 1000)}s | ${samples.length} respostas concluídas`);
-  }, 15_000);
+  }, lab ? 2000 : 15_000);
 
   async function virtualUser() {
     while (performance.now() < deadline) {
       const { status, ms } = await request(url, agent);
       statusCounts[status] = (statusCounts[status] ?? 0) + 1;
       samples.push(ms);
+      if (pauseMs && performance.now() < deadline) await delay(Math.min(pauseMs, deadline - performance.now()));
     }
   }
 
@@ -74,7 +78,10 @@ async function experiment(url, users, windowMs, reportProgress = false) {
 async function measure() {
   const directory = await mkdtemp(join(tmpdir(), 'agenda-perf-'));
   const child = spawn(process.execPath, [serverEntry], {
-    env: { ...process.env, HOST: '127.0.0.1', PORT: '0', DB_PATH: join(directory, 'agenda.sqlite') },
+    env: {
+      ...process.env, HOST: '127.0.0.1', PORT: '0', DB_PATH: join(directory, 'agenda.sqlite'),
+      PUBLIC_PREFIX: '', LAB_DISABLED: '1'
+    },
     stdio: ['ignore', 'pipe', 'inherit']
   });
   const closed = new Promise((resolve) => child.once('close', resolve));
@@ -91,9 +98,10 @@ async function measure() {
       network: 'loopback',
       processes: 'API e gerador separados na mesma máquina',
       warmupUsers: 10,
-      warmupSeconds: 5,
+      warmupSeconds: lab ? 1 : 5,
       timeoutMs: 3000,
-      requestModel: 'uma requisição por VU, sem pausa, com HTTP keep-alive'
+      requestModel: lab ? 'uma requisição por VU, com pausa de 80 ms e HTTP keep-alive'
+        : 'uma requisição por VU, sem pausa, com HTTP keep-alive'
     },
     experiments: []
   };
@@ -112,16 +120,17 @@ async function measure() {
     agent.destroy();
     if (preflight.status !== 200) throw new Error(`Verificação inicial falhou: ${preflight.status}`);
 
-    await mkdir(evidence, { recursive: true });
+    if (!lab) await mkdir(evidence, { recursive: true });
     for (const [name, users] of [['A', 10], ['B', 30]]) {
-      console.log(`Experimento ${name} | GET ${endpoint} | ${users} VUs | 60 s`);
+      console.log(`Experimento ${name} | GET ${endpoint} | ${users} VUs | ${durationMs / 1000} s`);
       await experiment(url, report.conditions.warmupUsers, report.conditions.warmupSeconds * 1000);
       const result = await experiment(url, users, durationMs, true);
       report.experiments.push({ experiment: name, ...result });
       console.log(`  concluído: ${result.elapsedSeconds.toFixed(3)} s | ${result.requests} requisições`);
       console.log(`  média: ${result.meanMs.toFixed(3)} ms | p95: ${result.p95Ms.toFixed(3)} ms | RPS: ${result.requestsPerSecond.toFixed(2)} | erros: ${result.errorPercent.toFixed(3)}%`);
-      await writeFile(join(evidence, 'desempenho.json'), JSON.stringify(report, null, 2) + '\n');
+      if (!lab) await writeFile(join(evidence, 'desempenho.json'), JSON.stringify(report, null, 2) + '\n');
     }
+    if (lab) console.log('LAB_METRICS ' + JSON.stringify(report));
   } finally {
     consoleLines.close();
     child.kill();

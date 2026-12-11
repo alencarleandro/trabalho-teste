@@ -1,0 +1,81 @@
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const cwd = fileURLToPath(new URL('../', import.meta.url));
+const profiles = new Map([
+  ['bdd', { args: ['--test', '--test-reporter=spec', 'test/bdd.test.js'], timeout: 15_000 }],
+  ['falhas', { args: ['--test', '--test-reporter=spec', 'test/faults.test.js'], timeout: 15_000 }],
+  ['carga', { args: ['performance/run.js', '--laboratorio'], timeout: 30_000 }]
+]);
+
+function json(response, status, data) {
+  response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  response.end(JSON.stringify(data));
+  return true;
+}
+
+export function createLab() {
+  const jobs = new Map();
+  let active = null;
+  let nextRun = 0;
+  const handles = (path) => path === '/lab/execucoes' || path.startsWith('/lab/execucoes/');
+
+  function send(request, response, path) {
+    if (request.method === 'GET' && path === '/lab/execucoes') {
+      return json(response, 200, { profiles: [...profiles.keys()] });
+    }
+    const match = /^\/lab\/execucoes\/(bdd|falhas|carga|[a-f0-9-]{36})$/.exec(path);
+    const key = match?.[1];
+    if (request.method === 'GET' && jobs.has(key)) {
+      return json(response, 200, jobs.get(key));
+    }
+    if (request.method !== 'POST' || !profiles.has(key)) {
+      return json(response, 404, { message: 'Execução ou roteiro não encontrado.' });
+    }
+    request.resume();
+    if (request.headers['x-agendafacil-lab'] !== '1') {
+      return json(response, 400, { message: 'Abra o laboratório para iniciar a execução.' });
+    }
+    if (active) return json(response, 409, { message: 'Já há uma execução em andamento. Aguarde e tente de novo.' });
+    if (Date.now() < nextRun) return json(response, 429, { message: 'Aguarde alguns segundos antes de repetir.' });
+
+    const job = {
+      id: randomUUID(), profile: key, status: 'running', output: '',
+      startedAt: new Date().toISOString(), finishedAt: null, exitCode: null, metrics: null
+    };
+    jobs.set(job.id, job);
+    if (jobs.size > 24) jobs.delete(jobs.keys().next().value);
+    const profile = profiles.get(key);
+    const child = spawn(process.execPath, profile.args, {
+      cwd, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, NODE_OPTIONS: '', FORCE_COLOR: '0', NODE_NO_WARNINGS: '1' }
+    });
+    active = child;
+    let expired = false;
+    const timeout = setTimeout(() => { expired = true; child.kill(); }, profile.timeout);
+    let output = '';
+    function append(chunk) {
+      output = (output + chunk).slice(-30_000);
+      job.output = output.split('\n').filter(line => !line.startsWith('LAB_METRICS ')).join('\n');
+    }
+    for (const stream of [child.stdout, child.stderr]) {
+      stream.setEncoding('utf8');
+      stream.on('data', append);
+    }
+    child.on('error', () => append('\nNão foi possível iniciar a execução no servidor.\n'));
+    child.once('close', (code) => {
+      clearTimeout(timeout);
+      active = null;
+      nextRun = Date.now() + 2500;
+      job.exitCode = code;
+      job.finishedAt = new Date().toISOString();
+      const metrics = output.split('\n').find(line => line.startsWith('LAB_METRICS '));
+      if (metrics && code === 0) job.metrics = JSON.parse(metrics.slice('LAB_METRICS '.length));
+      if (expired) append('\nA execução atingiu o limite de tempo.\n');
+      job.status = code === 0 && (key !== 'carga' || job.metrics) ? 'completed' : 'failed';
+    });
+    return json(response, 202, job);
+  }
+  return { handles, send, stop: () => active?.kill() };
+}

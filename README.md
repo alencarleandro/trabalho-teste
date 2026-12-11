@@ -111,3 +111,11 @@ O servidor oferece o site em `/` e a API nas rotas da tabela acima. O site cria 
 | Visível no hub | Sim |
 
 O comando de demonstração para o Arsenal usa a rota `/agenda-facil`, a porta 4122 e o banco dedicado `data/arsenal-demo.sqlite`. Nesse modo, os dados do cliente são fixados no servidor e as reservas publicadas no site têm caráter demonstrativo.
+
+## Apresentação pelo laboratório
+
+Abra a página inicial com `npm start` e siga a navegação de 01 a 05. Na primeira estação, escolha um serviço e um horário futuro, reserve duas vezes e compare o HTTP 201 com o 409. Cancele a reserva e consulte a disponibilidade para mostrar a liberação do horário.
+
+Os botões de BDD e injeção de falhas executam os testes do repositório em bancos temporários e mostram a saída do processo. O laboratório permite uma execução de cada vez. Na estação de desempenho, o gráfico e a tabela iniciais usam o relatório da entrega. O botão de carga inicia uma nova API temporária e mede 10 e 30 usuários por 8 segundos cada, com aquecimento de 1 segundo e pausa de 80 ms por usuário. O relatório dessa rodada pode ser baixado em JSON. O comando `npm run perf` continua executando os experimentos completos de 60 segundos.
+
+Para disponibilizar somente as evidências gravadas e a agenda, inicie o servidor com `LAB_DISABLED=1`.
