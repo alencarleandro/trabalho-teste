@@ -1,23 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { availability, booking, fixture } from '../support/fixture.js';
+import { availability, booking, dates, fixture } from '../support/fixture.js';
 import { scenarios } from '../support/gherkin.js';
 
 const bruno = { customerName: 'Bruno Lima', customerContact: 'bruno@example.test' };
-const massageStart = '2030-06-10T13:30:00Z';
+const massageStart = dates.massage;
 const steps = {
   async 'que o catálogo oferece um corte de 30 minutos'({ api }) {
     const result = await api.request('/services');
     assert.equal(result.status, 200);
     assert.ok(result.body.some((service) => service.id === 1 && service.durationMinutes === 30));
   },
-  async 'Ana reserva esse serviço para 10 de junho às 14h UTC'(state) {
+  async 'Ana reserva esse serviço para hoje às 14h UTC'(state) {
     state.result = await state.api.request('/appointments', 'POST', booking);
   },
   'a API devolve 201 e identifica a reserva confirmada'({ result }) {
     assert.equal(result.status, 201);
     assert.equal(result.body.status, 'confirmed');
-    assert.equal(result.body.endsAt, '2030-06-10T14:30:00.000Z');
+    assert.equal(result.body.endsAt, dates.cut.slice(0, 10) + 'T14:30:00.000Z');
     assert.equal(result.location, `/appointments/${result.body.id}`);
   },
   async 'a mesma reserva aparece na consulta após reiniciar a API'({ api, result }) {
@@ -31,7 +31,7 @@ const steps = {
     assert.deepEqual(result.body, []);
   },
   async 'Ana solicita o corte para um horário passado'(state) {
-    const data = { ...booking, startsAt: '2030-05-31T14:00:00Z' };
+    const data = { ...booking, startsAt: dates.past };
     state.result = await state.api.request('/appointments', 'POST', data);
   },
   'a API devolve 422 com o motivo START_IN_PAST'({ result }) {

@@ -1,5 +1,7 @@
 # AgendaFácil
 
+**[Baixar o vídeo final da equipe (MP4, 5 min 42 s)](https://github.com/alencarleandro/trabalho-teste/raw/refs/heads/main/materiais/Video%20trabalho%20teste%20-%20IsabellaLuisa_LeandroAlencar_NatalieAbreu%2CIslayderJackson_MatheusDias.mp4)**
+
 API REST para agendar serviços em uma agenda compartilhada. Projeto de Teste de Software com especificação executável em BDD, injeção de falhas e experimentos de desempenho.
 
 ## Como executar
@@ -93,11 +95,11 @@ Instale o k6 seguindo a [documentação oficial](https://grafana.com/docs/k6/lat
 
 ## Demonstração
 
-`npm run demo` percorre catálogo, disponibilidade, criação, conflito, consulta e cancelamento em um servidor local. O [registro da demonstração](evidencias/api.txt) contém as respostas HTTP usadas no vídeo.
+`npm run demo` percorre catálogo, disponibilidade, criação, conflito, consulta e cancelamento em um servidor local. O [registro da demonstração](evidencias/api.txt) contém as respostas HTTP dessa execução.
 
 ## Site demonstrativo e Arsenal
 
-O servidor oferece o CRUD e as três estações de teste em `/`. O site cria reservas fictícias, consulta a disponibilidade, permite cancelar e carrega as evidências reais do trabalho. O [vídeo demonstrativo](materiais/AgendaFacil_Demonstracao.mp4) e a [apresentação PowerPoint](materiais/AgendaFacil_Apresentacao.pptx) estão no repositório.
+O servidor oferece o CRUD e as três estações de teste em `/`. O site cria reservas fictícias, consulta a disponibilidade, permite cancelar e carrega as evidências reais do trabalho.
 
 | Campo de cadastro no Arsenal | Valor |
 |---|---|
@@ -112,9 +114,9 @@ O comando de demonstração para o Arsenal usa a rota `/agenda-facil`, a porta 4
 
 ## Testes no laboratório
 
-As práticas BDD cobrem uma reserva válida que persiste após reiniciar a API de teste, uma tentativa com data passada e dois serviços com horários sobrepostos. Em injeção de falhas, a prática da FI02 permite consultar o estado após a falha e repetir a operação. Cada etapa envia uma chamada HTTP real. As práticas usam bancos SQLite temporários próprios.
+As práticas BDD cobrem uma reserva válida que persiste após reiniciar a API de teste, uma tentativa com data passada e dois serviços com horários sobrepostos. A FI01 interrompe a primeira criação e a FI02 interrompe o primeiro cancelamento. Em ambas, a falha ocorre automaticamente na etapa indicada. Depois, consulte a agenda e repita a operação sem falha. Cada etapa envia uma chamada HTTP real. As práticas usam bancos SQLite temporários próprios.
 
-Abra a página inicial com `npm start` e siga a navegação de 01 a 05. Na primeira estação, escolha um serviço e um horário futuro, reserve duas vezes e compare o HTTP 201 com o 409. Cancele a reserva e consulte a disponibilidade para mostrar a liberação do horário.
+Abra a página inicial com `npm start` e selecione CRUD. Escolha um serviço e um horário futuro, reserve duas vezes e compare o HTTP 201 com o 409. Cancele a reserva e consulte a disponibilidade para mostrar a liberação do horário.
 
 Os botões de BDD e injeção de falhas executam os testes do repositório em bancos temporários e mostram a saída do processo. O laboratório permite uma execução de cada vez. Na estação de desempenho, o botão do k6 inicia uma nova API temporária e mede 10 e 30 usuários por 8 segundos cada, com aquecimento de 1 segundo e pausa de 80 ms por usuário. O relatório dessa rodada pode ser baixado em JSON. O gráfico e a tabela iniciais usam os experimentos de 60 segundos versionados no repositório. Os slides e o vídeo originais documentam a medição anterior, com o gerador em Node.js.
 

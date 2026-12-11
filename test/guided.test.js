@@ -21,12 +21,13 @@ test('Os roteiros guiados exercitam as rotas reais em bancos separados', async c
   const valid = await (await request('bdd-valida')).json();
   const past = await (await request('bdd-passada')).json();
   const faults = await (await request('falhas')).json();
+  const creation = await (await request('falhas-criacao')).json();
   assert.equal((await request(bdd.id + '/1')).status, 409);
 
   const actual = [];
   for (const [session, expected] of [
     [bdd, [201, 409, 200, 200]], [faults, [201, 500, 200, 200, 200]],
-    [valid, [201, 200]], [past, [422, 200]]
+    [valid, [201, 200]], [past, [422, 200]], [creation, [500, 200, 200, 201]]
   ]) {
     const results = [];
     for (const [index, code] of expected.entries()) {
@@ -51,6 +52,12 @@ test('Os roteiros guiados exercitam as rotas reais em bancos separados', async c
   assert.equal(actual[3][0].body.error, 'START_IN_PAST');
   assert.deepEqual(actual[3][0].appointments, []);
   assert.deepEqual(actual[3][1].body, []);
+  assert.equal(actual[4][0].injected, true);
+  assert.equal(actual[4][0].change, undefined);
+  assert.deepEqual(actual[4][1].body, []);
+  assert.equal(actual[4][2].body.available, true);
+  assert.equal(actual[4][3].appointments.length, 1);
+  assert.equal(actual[4][3].injected, false);
   assert.deepEqual(await (await request(faults.id + '/1')).json(), actual[1][1]);
   assert.deepEqual(await (await fetch(origin + '/appointments')).json(), []);
   assert.equal((await request(bdd.id, 'DELETE')).status, 200);

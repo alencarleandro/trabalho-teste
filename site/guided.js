@@ -15,19 +15,26 @@ const explanations = {
     'A disponibilidade retornou false para o intervalo da massagem. A agenda continua ocupada pelo corte.',
     'A consulta confirma que só a reserva da Ana ficou gravada.'
   ],
+  'falhas-criacao': [
+    'O SQLite bloqueou a gravação. O erro 500 era esperado. Consulte a agenda para verificar se alguma reserva ficou salva.',
+    'A agenda está vazia. Confira se o horário de Ana continua livre.',
+    'O horário está livre. Repita a reserva com os mesmos dados.',
+    'A API retornou 201. A agenda agora contém uma única reserva confirmada para Ana.'
+  ],
   falhas: [
-    'A reserva está confirmada. Ative a falha e tente cancelar.',
+    'A reserva está confirmada. Tente cancelar para observar a falha antes da confirmação da transação.',
     'O UPDATE chegou a marcar a reserva como cancelada dentro da transação. A exceção disparou o rollback. Consulte a reserva para confirmar o estado.',
-    'A consulta voltou com a reserva confirmada. Desative a falha para repetir o cancelamento.',
+    'A reserva continua confirmada. Repita o cancelamento sem a falha.',
     'Desta vez a transação terminou. A reserva aparece como cancelada.',
     'A disponibilidade retornou true. O cancelamento liberou o intervalo.'
   ]
 };
 const practices = {
-  'bdd-valida': ['Prática de reserva válida', 'A reserva usa uma data futura em relação ao relógio do cenário. A consulta após reiniciar usa o mesmo arquivo SQLite.', 'Comece criando a reserva de Ana.'],
+  'bdd-valida': ['Prática de reserva válida', 'A reserva é para hoje, após o horário simulado do teste. A consulta após reiniciar usa o mesmo arquivo SQLite.', 'Comece criando a reserva de Ana.'],
   'bdd-passada': ['Prática de data passada', 'A data predefinida vem antes do relógio da API de teste.', 'Envie a tentativa com a data passada.'],
   bdd: ['Prática de sobreposição', 'A agenda começa vazia. Use os dados de Ana e Bruno, já preenchidos e bloqueados.', 'Comece criando a reserva de Ana.'],
-  falhas: ['Prática de cancelamento com falha', 'A reserva já está preenchida e bloqueada. Você controla quando a falha acontece.', 'Comece criando a reserva de Ana.']
+  'falhas-criacao': ['FI01 · Falha na criação', 'O banco bloqueia apenas a primeira tentativa de salvar a reserva de Ana.', 'Tente criar a reserva para observar o erro de gravação.'],
+  falhas: ['FI02 · Falha no cancelamento', 'O primeiro cancelamento é interrompido depois da alteração e antes da confirmação no banco.', 'Comece criando a reserva de Ana.']
 };
 
 async function api(path, method = 'GET') {
@@ -60,11 +67,9 @@ function mount(panel, config) {
   const get = name => panel.querySelector('[data-' + name + ']');
   const mode = panel.dataset.guided;
   const overlap = mode === 'bdd';
-  const fault = mode === 'falhas';
   const [title, intro, startMessage] = practices[mode];
   const form = panel.querySelector('form');
   const picker = [...panel.querySelectorAll('[data-person]')];
-  const toggle = get('inject');
   const reset = get('reset');
   const history = get('history');
   const actions = config.steps.map((label, index) => {
@@ -92,9 +97,7 @@ function mount(panel, config) {
   function controls() {
     for (const [index, button] of actions.entries()) {
       const ready = !busy && !stopped && index === position &&
-        (!overlap || index !== 1 || person === 'alternative') &&
-        (!fault || index !== 1 || toggle.checked) &&
-        (!fault || index !== 3 || !toggle.checked);
+        (!overlap || index !== 1 || person === 'alternative');
       button.disabled = !ready;
       button.classList.toggle('primary', index === position);
       button.classList.toggle('outline', index !== position);
@@ -102,7 +105,6 @@ function mount(panel, config) {
     reset.hidden = !session;
     reset.disabled = busy;
     for (const button of picker) button.disabled = busy || (button.dataset.person === 'alternative' && position === 0);
-    toggle.disabled = !fault || busy || stopped || ![1, 3].includes(position);
   }
 
   function showAgenda(rows) {
@@ -121,7 +123,7 @@ function mount(panel, config) {
 
   function display(label, result) {
     const call = result.method + ' ' + result.path;
-    get('http-placeholder').hidden = true;
+    get('http').hidden = false;
     get('response').hidden = false;
     get('payloads').hidden = false;
     get('response').textContent = (result.restarted ? 'Após reiniciar a API de teste · ' : '') + call + ' → HTTP ' + result.status;
@@ -153,7 +155,14 @@ function mount(panel, config) {
     busy = true;
     controls();
     try {
-      if (!session) session = await api(mode, 'POST');
+      if (!session) {
+        session = await api(mode, 'POST');
+        if (session.clock !== config.clock) {
+          config = await api(mode);
+          showDraft();
+          showIntro();
+        }
+      }
       const result = await api(session.id + '/' + index, 'POST');
       display(config.steps[index], result);
       position++;
@@ -183,13 +192,14 @@ function mount(panel, config) {
     }
     session = undefined;
     position = 0;
-    stopped = busy = toggle.checked = false;
+    stopped = busy = false;
     person = 'draft';
     showDraft();
     showAgenda([]);
     for (const name of ['response', 'payloads', 'rollback', 'history']) get(name).hidden = true;
     history.querySelector('ol').replaceChildren();
-    get('http-placeholder').hidden = history.open = false;
+    get('http').hidden = true;
+    history.open = false;
     get('time-cut').classList.remove('saved');
     get('time-massage').textContent = 'Massagem de Bruno';
     get('time-massage').classList.remove('rejected');
@@ -209,18 +219,14 @@ function mount(panel, config) {
         : 'Selecione Bruno para ver a segunda reserva.';
     });
   }
-  toggle.addEventListener('change', () => {
-    get('guided-status').textContent = toggle.checked ? 'Falha ativa para a próxima tentativa.' : 'Falha desligada. Agora o cancelamento pode gravar o novo estado.';
-    controls();
-  });
   form.addEventListener('submit', event => event.preventDefault());
   get('practice-title').textContent = title;
-  get('practice-intro').textContent = mode === 'bdd-passada'
-    ? intro + ' O teste considera ' + dateLabel(config.clock) + ' às ' + config.clock.slice(11, 16) + ' UTC.'
-    : intro;
+  function showIntro() {
+    get('practice-intro').textContent = intro + ' Relógio do teste: ' + dateLabel(config.clock) + ' às 12h UTC.';
+  }
+  showIntro();
   get('profiles').hidden = !overlap;
   get('overlap').hidden = !overlap;
-  get('inject-box').hidden = !fault;
   get('guided-status').textContent = startMessage;
   showDraft();
   controls();

@@ -3,7 +3,7 @@ Funcionalidade: Gerenciar reservas na agenda compartilhada
 
   Cenário: Uma reserva confirmada pode ser recuperada após reiniciar a API
     Dado que o catálogo oferece um corte de 30 minutos
-    Quando Ana reserva esse serviço para 10 de junho às 14h UTC
+    Quando Ana reserva esse serviço para hoje às 14h UTC
     Então a API devolve 201 e identifica a reserva confirmada
     E a mesma reserva aparece na consulta após reiniciar a API
 

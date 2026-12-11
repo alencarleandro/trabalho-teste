@@ -1,5 +1,6 @@
 import { readFileSync, statSync, createReadStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
+import { createHash } from 'node:crypto';
 
 const assets = new Map([
   ['/ui.css', ['../site/style.css', 'text/css; charset=utf-8']],
@@ -17,8 +18,15 @@ const assets = new Map([
 ]);
 
 export function createSite(prefix) {
-  const index = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8')
-    .replaceAll('%%BASE%%', `${prefix}/`);
+  const template = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  const version = createHash('sha256').update(template);
+  for (const [path, [relative]] of assets) {
+    if (path.endsWith('.js') || path.endsWith('.css')) {
+      version.update(readFileSync(new URL(relative, import.meta.url)));
+    }
+  }
+  const index = template.replaceAll('%%BASE%%', `${prefix}/`)
+    .replaceAll('%%VERSION%%', version.digest('hex').slice(0, 12));
 
   async function send(request, response, path) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return false;

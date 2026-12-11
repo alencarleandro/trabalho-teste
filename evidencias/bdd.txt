@@ -2,17 +2,19 @@
 > agenda-facil@1.0.0 test:bdd
 > node --test --test-reporter=spec test/bdd.test.js
 
-✔ Uma reserva confirmada pode ser recuperada após reiniciar a API (144.8534ms)
+(node:14780) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Uma reserva confirmada pode ser recuperada após reiniciar a API (188.7056ms)
 ℹ Dado que o catálogo oferece um corte de 30 minutos
-ℹ Quando Ana reserva esse serviço para 10 de junho às 14h UTC
+ℹ Quando Ana reserva esse serviço para hoje às 14h UTC
 ℹ Então a API devolve 201 e identifica a reserva confirmada
 ℹ E a mesma reserva aparece na consulta após reiniciar a API
-✔ Uma reserva com data passada é recusada sem gravar dados (89.1733ms)
+✔ Uma reserva com data passada é recusada sem gravar dados (91.3093ms)
 ℹ Dado que a agenda está vazia
 ℹ Quando Ana solicita o corte para um horário passado
 ℹ Então a API devolve 422 com o motivo START_IN_PAST
 ℹ E a agenda permanece vazia
-✔ Uma massagem é recusada se começar antes e invadir uma reserva ativa (90.3011ms)
+✔ Uma massagem é recusada se começar antes e invadir uma reserva ativa (96.4674ms)
 ℹ Dado que Ana já tem um corte agendado das 14h às 14h30 UTC
 ℹ Quando Bruno solicita uma massagem de 60 minutos para as 13h30 UTC
 ℹ Então a API devolve 409 com o motivo SLOT_CONFLICT
@@ -24,4 +26,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 404.8031
+ℹ duration_ms 494.7073

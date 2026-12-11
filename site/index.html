@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#12342c">
   <base href="%%BASE%%">
   <title>Laboratório AgendaFácil</title>
-  <link rel="stylesheet" href="ui.css?v=2">
-  <script type="module" src="ui.js"></script>
-  <script type="module" src="guided-ui.js"></script>
-  <script type="module" src="lab-ui.js?v=2"></script>
+  <link rel="stylesheet" href="ui.css?v=%%VERSION%%">
+  <script type="module" src="ui.js?v=%%VERSION%%"></script>
+  <script type="module" src="guided-ui.js?v=%%VERSION%%"></script>
+  <script type="module" src="lab-ui.js?v=%%VERSION%%"></script>
 </head>
 <body>
   <header class="masthead">
@@ -66,7 +66,7 @@
           <ul class="bdd-cases">
             <li class="panel bdd-case" data-profile="bdd-1">
               <div class="bdd-case-main">
-                <div><h4>Reserva válida</h4><p>HTTP 201 e mesma reserva após reiniciar a API.</p></div>
+                <div><h4>Reserva válida · Sucesso</h4><p>HTTP 201 e mesma reserva após reiniciar a API.</p></div>
                 <button type="button" class="button outline" aria-label="Executar cenário de reserva válida" aria-controls="bdd-log-1">Executar</button>
               </div>
               <p class="bdd-status" role="status"></p>
@@ -75,7 +75,7 @@
             </li>
             <li class="panel bdd-case" data-profile="bdd-2">
               <div class="bdd-case-main">
-                <div><h4>Data passada</h4><p>HTTP 422 e nenhuma reserva gravada.</p></div>
+                <div><h4>Data passada · Falha de validação</h4><p>HTTP 422 e nenhuma reserva gravada.</p></div>
                 <button type="button" class="button outline" aria-label="Executar cenário de data passada" aria-controls="bdd-log-2">Executar</button>
               </div>
               <p class="bdd-status" role="status"></p>
@@ -84,7 +84,7 @@
             </li>
             <li class="panel bdd-case" data-profile="bdd-3">
               <div class="bdd-case-main">
-                <div><h4>Horários sobrepostos</h4><p>HTTP 409, intervalo ocupado e só a primeira reserva gravada.</p></div>
+                <div><h4>Horários sobrepostos · Regra de negócio</h4><p>HTTP 409, intervalo ocupado e só a primeira reserva gravada.</p></div>
                 <button type="button" class="button outline" aria-label="Executar cenário de horários sobrepostos" aria-controls="bdd-log-3">Executar</button>
               </div>
               <p class="bdd-status" role="status"></p>
@@ -97,19 +97,16 @@
     </section>
     <section id="falhas" class="wrap block">
       <div class="section-head"><div><p class="eyebrow">DESAFIO 2</p><h2>Injeção de falhas</h2></div><p>Duas falhas controladas no SQLite verificam a resposta HTTP e a consistência dos dados.</p></div>
+      <div class="guided" data-guided="falhas-criacao"></div>
       <div class="guided" data-guided="falhas"></div>
-      <div class="station">
-        <div class="faults">
-          <article><h3>FI01 · Falha no INSERT</h3><p>Um trigger do SQLite aborta a criação. A API retorna HTTP 500, com zero reservas gravadas e horário livre. Com o trigger removido, a mesma solicitação retorna HTTP 201.</p></article>
-          <article><h3>FI02 · Falha antes do COMMIT</h3><p>Uma exceção interrompe o cancelamento após o UPDATE. A API retorna HTTP 500 e a reserva segue confirmada mesmo após reiniciar a API. A segunda tentativa retorna HTTP 200 e libera o horário.</p></article>
+      <div class="runner" data-profile="falhas">
+        <div class="runner-actions">
+          <button class="button primary" type="button" disabled>Executar as duas falhas</button>
+          <p role="status">Verificando o executor…</p>
+          <a href="materiais/fault-injection.txt">Evidência da execução</a>
         </div>
-        <div class="runner" data-profile="falhas">
-          <div class="runner-head"><h3>Execução automatizada</h3><a href="materiais/fault-injection.txt">Evidência da execução</a></div>
-          <pre tabindex="0">npm run test:faults</pre>
-          <div class="runner-actions"><button class="button primary" type="button" disabled>Executar as duas falhas</button><p role="status">Verificando o executor…</p></div>
-        </div>
+        <pre tabindex="0"></pre>
       </div>
-      <div class="panel evidence"><h3>Consistência e melhorias</h3><p>No FI01, a gravação foi bloqueada. No FI02, o rollback desfez a atualização antes de ela ser confirmada. Um teste adicional pode simular o bloqueio do SQLite por outra conexão. Identificadores de requisição nos logs também ajudariam a rastrear cada falha.</p></div>
     </section>
     <section id="carga" class="results block">
       <div class="wrap">
@@ -155,10 +152,6 @@
           <label>Data do cenário <input name="date" readonly></label>
           <label>Intervalo em UTC <input name="interval" readonly></label>
         </div>
-        <label class="inject-switch" data-inject-box hidden>
-          <input type="checkbox" data-inject disabled>
-          <span><strong>Ativar falha no cancelamento</strong><small>Interrompe após o UPDATE e antes do COMMIT.</small></span>
-        </label>
         <div class="guided-controls" data-actions></div>
         <p class="feedback" data-guided-status role="status">Carregando a prática…</p>
       </form>
@@ -183,9 +176,8 @@
         </div>
       </div>
     </div>
-    <div class="panel http guided-http">
+    <div class="panel http guided-http" data-http hidden>
       <h3>Requisição e resposta HTTP</h3>
-      <p data-http-placeholder>Aplique uma ação para inspecionar a chamada e o retorno real da API.</p>
       <p class="guided-response" data-response hidden></p>
       <div class="guided-payloads" data-payloads hidden>
         <div><h4>Enviado</h4><pre data-request tabindex="0"></pre></div>

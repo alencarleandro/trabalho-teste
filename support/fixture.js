@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApi } from '../src/api.js';
 
-export const start = '2030-06-10T14:00:00Z';
+import { scenarioDates } from '../src/scenario-dates.js';
+
+export const dates = scenarioDates();
+export const start = dates.cut;
 export const booking = {
   customerName: 'Ana Souza',
   customerContact: 'ana@example.test',
@@ -33,7 +36,7 @@ export async function fixture(context, options = {}) {
   async function launch() {
     api = createApi({
       dbPath,
-      now: () => Date.parse('2030-06-01T12:00:00Z'),
+      now: () => Date.parse(dates.clock),
       onError: (error) => errors.push(error.message),
       ...options
     });
