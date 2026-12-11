@@ -1,0 +1,18 @@
+
+> agenda-facil@1.0.0 test:faults
+> node --test --test-reporter=spec test/faults.test.js
+
+✔ FI01 | SQLite aborta o INSERT e o horário segue disponível (131.8083ms)
+ℹ FI01: INSERT abortado por trigger SQLite
+ℹ POST 500 INTERNAL_ERROR | registros: 0 | disponível: true | nova tentativa: 201
+✔ FI02 | Exceção após o UPDATE reverte o cancelamento antes do COMMIT (131.5007ms)
+ℹ FI02: falha após UPDATE (cancelled) e antes do COMMIT
+ℹ PATCH 500 | após reinício: confirmed | conflito: 409 | nova tentativa: 200
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 339.6397

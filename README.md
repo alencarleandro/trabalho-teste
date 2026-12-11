@@ -1,0 +1,98 @@
+# AgendaFácil
+
+API REST para agendar serviços em uma agenda compartilhada. Projeto de Teste de Software com especificação executável em BDD, injeção de falhas e experimentos de desempenho.
+
+## Como executar
+
+Instale o **Node.js 24 ou superior** com npm. O projeto usa o servidor HTTP, o driver SQLite e o executor de testes do Node.js. Os comandos abaixo funcionam na pasta deste repositório e dispensam a instalação de dependências adicionais.
+
+```text
+npm start
+npm run demo
+npm test
+npm run test:bdd
+npm run test:faults
+npm run perf
+```
+
+`npm start` atende em `http://127.0.0.1:3000` e cria `data/agenda.sqlite` na primeira execução. As variáveis de ambiente opcionais são `HOST`, `PORT` e `DB_PATH`. O catálogo inicial contém corte de cabelo, massagem e manicure. O servidor normal usa o relógio do sistema. Os testes e a demonstração automatizada usam relógio fixo e bancos temporários próprios. `npm run perf` inicia e encerra seu próprio processo da API, com banco temporário e porta livre.
+
+## Funcionalidades e regras
+
+| RF | Método e rota | Resultado de sucesso |
+|---|---|---|
+| RF01 | `GET /services` | 200 com catálogo, preços em centavos de real e duração em minutos |
+| RF02 | `POST /appointments` | 201, corpo do agendamento confirmado e cabeçalho `Location` |
+| RF03 | `GET /appointments` | 200 com lista ordenada por início e ID, incluindo os cancelados |
+| RF03 | `GET /appointments/{id}` | 200 com o agendamento |
+| RF04 | `PATCH /appointments/{id}/cancel` | 200 com status `cancelled` |
+| RF05 | `GET /appointments/availability?serviceId=1&startsAt=<UTC>` | 200 com `available` e intervalo calculado |
+
+- **RN01–RN03.** Nome e contato são obrigatórios, o serviço deve existir e o início deve ser futuro. Use ISO 8601 em UTC, com segundos e sufixo `Z`.
+- **RN04.** Todos os serviços ocupam a mesma agenda. Há conflito entre reservas ativas se o início de uma ocorre antes do fim da outra e seu fim ocorre depois do início da outra. Um serviço pode começar exatamente quando o anterior termina. A consulta de disponibilidade é informativa e o POST verifica o horário novamente dentro da transação.
+- **RN05–RN06.** Apenas uma reserva existente e ativa pode ser cancelada. O histórico fica registrado e o horário volta a ficar disponível.
+- **RN07.** As escritas são transacionais. `BEGIN IMMEDIATE` protege a verificação de disponibilidade e a gravação contra escritas concorrentes no mesmo banco SQLite. A confirmação é enviada depois do commit.
+
+Corpos de erro têm os campos `error` e `message`. Erros comuns incluem 400 para dados inválidos, 404 para recurso inexistente, 409 para sobreposição ou reserva já cancelada, 415 para tipo de conteúdo inválido, 422 para data passada e 500 para falha interna.
+
+### Exemplo em PowerShell
+
+Com `npm start` em outro terminal, execute:
+
+```powershell
+$base = 'http://127.0.0.1:3000'
+$inicio = (Get-Date).ToUniversalTime().AddDays(1).ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
+Invoke-RestMethod "$base/services"
+$dados = @{
+    customerName = 'Ana Souza'
+    customerContact = 'ana@example.test'
+    serviceId = 1
+    startsAt = $inicio
+} | ConvertTo-Json
+$reserva = Invoke-RestMethod "$base/appointments" -Method Post -ContentType 'application/json' -Body $dados
+$reserva
+Invoke-RestMethod "$base/appointments/$($reserva.id)"
+Invoke-RestMethod "$base/appointments/$($reserva.id)/cancel" -Method Patch
+Invoke-RestMethod "$base/appointments/availability?serviceId=1&startsAt=$inicio"
+```
+
+## Testes e evidências
+
+### Desafio 1 · BDD
+
+O arquivo [agendamentos.feature](test/agendamentos.feature) especifica cinco cenários em Gherkin em português. [bdd.test.js](test/bdd.test.js) associa cada frase a uma chamada HTTP ou asserção e executa a especificação com `node:test`. O executor local implementa as palavras-chave usadas na especificação.
+
+| Cenário | Comportamento verificado |
+|---|---|
+| Confirmar e persistir | HTTP 201, duração calculada, `Location` e mesmo estado após reinício |
+| Recusar data passada | HTTP 422 e banco sem agendamentos |
+| Recusar sobreposição parcial | HTTP 409 entre dois serviços de duração diferente e horário indisponível |
+| Cancelar e liberar | Estado cancelado consultável e novo agendamento no horário liberado |
+| Aceitar horários adjacentes | HTTP 201 quando a nova reserva começa no fim da anterior |
+
+Saída da execução em [evidencias/bdd.txt](evidencias/bdd.txt).
+
+### Desafio 2 · Fault Injection
+
+Os [testes automatizados](test/faults.test.js) injetam falhas em pontos distintos e consultam a API após a falha. Cada teste utiliza um arquivo SQLite isolado.
+
+| Cenário | Ponto e falha | Resultado esperado e observado |
+|---|---|---|
+| FI01 · Criação | Trigger temporário aborta o `INSERT` com `RAISE(ABORT)` | HTTP 500 com mensagem genérica, zero reservas gravadas, horário livre e HTTP 201 após remover o trigger |
+| FI02 · Cancelamento | Exceção após o `UPDATE`, com o estado intermediário `cancelled` observado antes do commit | HTTP 500, rollback preserva `confirmed` até após reiniciar a API e uma nova reserva conflitante recebe HTTP 409. Ao retentar o cancelamento, HTTP 200 e horário livre |
+
+Os dois cenários comprovam a recuperação dentro dos limites dos pontos testados. FI01 mede uma rejeição do próprio SQLite. FI02 confirma a reversão de uma mudança que já havia sido aplicada na transação. A resposta pública mantém um contrato genérico e a causa fica disponível nos logs internos. Próximos testes podem simular bloqueio do SQLite por outra conexão e encerramento abrupto durante uma transação. Uma melhoria operacional seria registrar a etapa e um identificador de requisição nos logs de falha.
+
+Saída da execução em [evidencias/fault-injection.txt](evidencias/fault-injection.txt).
+
+### Desafio 3 · Desempenho
+
+O [script de carga](performance/run.js) executa `GET /services` por 60 segundos com 10 usuários virtuais e mais 60 segundos com 30. Cada usuário inicia uma nova requisição após concluir a anterior, com keep-alive. Cada cenário tem aquecimento idêntico de 5 segundos com 10 usuários. API e gerador usam processos separados na mesma máquina, via loopback e com o mesmo catálogo.
+
+O tempo de resposta vai do disparo ao consumo do corpo da resposta ou ao erro. O p95 usa o elemento de posição `ceil(0,95 × N)` na série ordenada. Entram no cálculo todas as requisições iniciadas dentro dos 60 segundos. O denominador de RPS inclui a drenagem das requisições em andamento. A taxa de erros considera respostas diferentes de HTTP 200 e falhas de transporte.
+
+Consulte a [análise e os resultados](evidencias/analise-desempenho.md), o [log da execução](evidencias/desempenho.txt) e os [dados em JSON](evidencias/desempenho.json).
+
+## Demonstração
+
+`npm run demo` percorre catálogo, disponibilidade, criação, conflito, consulta e cancelamento em um servidor local. O [registro da demonstração](evidencias/api.txt) contém as respostas HTTP usadas no vídeo.

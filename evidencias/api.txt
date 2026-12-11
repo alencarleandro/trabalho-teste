@@ -1,0 +1,96 @@
+
+> agenda-facil@1.0.0 demo
+> node scripts/demo.js
+
+GET /services -> HTTP 200
+[
+  {
+    "id": 1,
+    "name": "Corte de cabelo",
+    "description": "Corte e finalização",
+    "priceCents": 4500,
+    "durationMinutes": 30
+  },
+  {
+    "id": 2,
+    "name": "Massagem",
+    "description": "Sessão de massagem relaxante",
+    "priceCents": 9500,
+    "durationMinutes": 60
+  },
+  {
+    "id": 3,
+    "name": "Manicure",
+    "description": "Preparação e esmaltação",
+    "priceCents": 3500,
+    "durationMinutes": 45
+  }
+]
+GET /appointments/availability?serviceId=1&startsAt=2030-06-10T14%3A00%3A00Z -> HTTP 200
+{
+  "available": true,
+  "startsAt": "2030-06-10T14:00:00.000Z",
+  "endsAt": "2030-06-10T14:30:00.000Z"
+}
+POST /appointments -> HTTP 201
+{
+  "id": 1,
+  "customerName": "Ana Souza",
+  "customerContact": "ana@example.test",
+  "serviceId": 1,
+  "startsAt": "2030-06-10T14:00:00.000Z",
+  "endsAt": "2030-06-10T14:30:00.000Z",
+  "status": "confirmed"
+}
+POST /appointments -> HTTP 409
+{
+  "error": "SLOT_CONFLICT",
+  "message": "Horário indisponível."
+}
+GET /appointments/1 -> HTTP 200
+{
+  "id": 1,
+  "customerName": "Ana Souza",
+  "customerContact": "ana@example.test",
+  "serviceId": 1,
+  "startsAt": "2030-06-10T14:00:00.000Z",
+  "endsAt": "2030-06-10T14:30:00.000Z",
+  "status": "confirmed"
+}
+PATCH /appointments/1/cancel -> HTTP 200
+{
+  "id": 1,
+  "customerName": "Ana Souza",
+  "customerContact": "ana@example.test",
+  "serviceId": 1,
+  "startsAt": "2030-06-10T14:00:00.000Z",
+  "endsAt": "2030-06-10T14:30:00.000Z",
+  "status": "cancelled"
+}
+GET /appointments/availability?serviceId=1&startsAt=2030-06-10T14%3A00%3A00Z -> HTTP 200
+{
+  "available": true,
+  "startsAt": "2030-06-10T14:00:00.000Z",
+  "endsAt": "2030-06-10T14:30:00.000Z"
+}
+GET /appointments -> HTTP 200
+[
+  {
+    "id": 1,
+    "customerName": "Ana Souza",
+    "customerContact": "ana@example.test",
+    "serviceId": 1,
+    "startsAt": "2030-06-10T14:00:00.000Z",
+    "endsAt": "2030-06-10T14:30:00.000Z",
+    "status": "cancelled"
+  }
+]
+✔ Demonstração da API HTTP com banco SQLite temporário (156.6697ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 159.9784
