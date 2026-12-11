@@ -1,8 +1,17 @@
 # AgendaFácil
 
-**[Baixar o vídeo final da equipe (MP4, 5 min 42 s)](https://github.com/alencarleandro/trabalho-teste/raw/refs/heads/main/materiais/Video%20trabalho%20teste%20-%20IsabellaLuisa_LeandroAlencar_NatalieAbreu%2CIslayderJackson_MatheusDias.mp4)**
+**[Baixar o vídeo final da equipe (MP4, 5 min 42 s)](https://github.com/alencarleandro/trabalho-teste/raw/refs/heads/main/materiais/Video%20trabalho%20teste%20-%20IsabellaLuisa_LeandroAlencar_NatalieAbreu%2CIslayderJackson_MatheusDias_ViniciusGomes.mp4)**
 
 API REST para agendar serviços em uma agenda compartilhada. Projeto de Teste de Software com especificação executável em BDD, injeção de falhas e experimentos de desempenho.
+
+## Integrantes da equipe
+
+- Isabella Luisa
+- Leandro Alencar
+- Natalie Abreu
+- Vinicius Gomes
+- Islayder Jackson
+- Matheus Dias
 
 ## Como executar
 
