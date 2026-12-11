@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { test } from 'node:test';
+import { createApi } from '../src/api.js';
+import { createGuidedLab } from '../src/guided.js';
+
+test('Os roteiros guiados exercitam as rotas reais em bancos separados', async context => {
+  const guided = createGuidedLab();
+  const { server } = createApi({ dbPath: ':memory:', publicPrefix: '/agenda-facil', serveSite: guided });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  context.after(() => {
+    guided.stop();
+    return new Promise(resolve => server.close(resolve));
+  });
+  const origin = 'http://127.0.0.1:' + server.address().port + '/agenda-facil';
+  function request(path, method = 'POST') {
+    return fetch(origin + '/lab/guiado/' + path, { method, headers: { 'x-agendafacil-lab': '1' } });
+  }
+  const bdd = await (await request('bdd')).json();
+  const faults = await (await request('falhas')).json();
+  assert.equal((await request(bdd.id + '/1')).status, 409);
+
+  const actual = [];
+  for (const [session, expected] of [[bdd, [201, 409, 200, 200]], [faults, [201, 500, 200, 200, 200]]]) {
+    const results = [];
+    for (const [index, code] of expected.entries()) {
+      const response = await request(`${session.id}/${index}`);
+      assert.equal(response.status, 200);
+      const result = await response.json();
+      assert.equal(result.status, code);
+      assert.equal(result.passed, true);
+      results.push(result);
+    }
+    actual.push(results);
+  }
+  assert.equal(actual[0][3].body.length, 1);
+  assert.equal(actual[1][1].injected, true);
+  assert.equal(actual[1][2].body.status, 'confirmed');
+  assert.equal(actual[1][3].body.status, 'cancelled');
+  assert.equal(actual[1][4].body.available, true);
+  assert.deepEqual(await (await request(faults.id + '/1')).json(), actual[1][1]);
+  assert.deepEqual(await (await fetch(origin + '/appointments')).json(), []);
+  assert.equal((await request(bdd.id, 'DELETE')).status, 200);
+  assert.equal((await request(bdd.id + '/0')).status, 404);
+});

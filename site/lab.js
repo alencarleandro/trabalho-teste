@@ -1,4 +1,5 @@
 import './ui.js';
+import './guided-ui.js';
 
 const byId = id => document.getElementById(id);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));

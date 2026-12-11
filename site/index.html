@@ -62,6 +62,17 @@
     <section id="bdd" class="results block">
       <div class="wrap">
         <div class="section-head"><div><p class="eyebrow">02 / COMPORTAMENTO</p><h2>BDD na prática</h2></div><p>Cinco cenários Gherkin exercitam a API por HTTP em um banco de teste.</p></div>
+        <article class="guided panel" data-guided="bdd">
+          <h3>Demonstração guiada de sobreposição</h3>
+          <p>As entradas já estão preenchidas. As duas tentativas usam a mesma agenda temporária.</p>
+          <dl class="guided-inputs">
+            <div><dt>Reserva de Ana</dt><dd>Corte de cabelo · 14h às 14h30 UTC</dd></div>
+            <div><dt>Tentativa de Bruno</dt><dd>Massagem · 13h30 às 14h30 UTC</dd></div>
+          </dl>
+          <div class="guided-actions"><button class="button primary" type="button" data-next>Criar a reserva de Ana</button><button class="quiet" type="button" data-reset hidden>Reiniciar roteiro</button></div>
+          <p class="guided-status" role="status"></p>
+          <ol class="guided-log"></ol>
+        </article>
         <div class="station">
           <div>
             <h3>Sobreposição de horários</h3>
@@ -79,6 +90,17 @@
     </section>
     <section id="falhas" class="wrap block">
       <div class="section-head"><div><p class="eyebrow">03 / CONSISTÊNCIA</p><h2>O que fica gravado após uma falha?</h2></div><p>Os testes usam bancos temporários próprios. A agenda da demonstração fica disponível durante a execução.</p></div>
+      <article class="guided panel" data-guided="falhas">
+        <h3>Demonstração guiada de cancelamento com falha</h3>
+        <p>Crie a reserva já preenchida. Depois, simule uma interrupção entre o UPDATE e o COMMIT e consulte o que ficou salvo.</p>
+        <dl class="guided-inputs">
+          <div><dt>Reserva de Ana</dt><dd>Corte de cabelo · 14h às 14h30 UTC</dd></div>
+          <div><dt>Falha predefinida</dt><dd>FI02 · Exceção antes da confirmação no banco</dd></div>
+        </dl>
+        <div class="guided-actions"><button class="button primary" type="button" data-next>Criar a reserva de Ana</button><button class="quiet" type="button" data-reset hidden>Reiniciar roteiro</button></div>
+        <p class="guided-status" role="status"></p>
+        <ol class="guided-log"></ol>
+      </article>
       <div class="station">
         <div class="faults">
           <article><h3>FI01 · INSERT interrompido</h3><p>Um trigger do SQLite aborta a criação. O teste espera HTTP 500, agenda vazia e HTTP 201 na nova tentativa.</p></article>
