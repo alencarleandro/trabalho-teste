@@ -1,87 +1,215 @@
-async function api(path, method) {
+const services = { 1: 'Corte de cabelo · 30 min', 2: 'Massagem · 60 min' };
+const statuses = { confirmed: 'Confirmada', cancelled: 'Cancelada' };
+const explanations = {
+  bdd: [
+    'O corte da Ana foi gravado das 14h às 14h30. Selecione Bruno para abrir o segundo formulário.',
+    'A massagem começa antes, mas termina às 14h30. A API detectou os 30 minutos de sobreposição e recusou a segunda reserva.',
+    'A disponibilidade retornou false para o intervalo da massagem. A agenda continua ocupada pelo corte.',
+    'A consulta confirma que só a reserva da Ana ficou gravada.'
+  ],
+  falhas: [
+    'A reserva está confirmada. Ative a falha e tente cancelar.',
+    'O UPDATE chegou a marcar a reserva como cancelada dentro da transação. A exceção disparou o rollback. Consulte a reserva para confirmar o estado.',
+    'A consulta voltou com a reserva confirmada. Desative a falha para repetir o cancelamento.',
+    'Desta vez a transação terminou. A reserva aparece como cancelada.',
+    'A disponibilidade retornou true. O cancelamento liberou o intervalo.'
+  ]
+};
+
+async function api(path, method = 'GET') {
   const response = await fetch(new URL('lab/guiado/' + path, document.baseURI), {
     method, headers: { 'x-agendafacil-lab': '1' }
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.message || 'Não foi possível executar a etapa.');
+  if (!response.ok) throw new Error(data.message || 'A prática não está disponível.');
   return data;
 }
 
-function addResult(list, label, result) {
-  for (const item of list.querySelectorAll('details')) item.open = false;
-  const item = document.createElement('li');
-  const details = document.createElement('details');
-  details.open = true;
-  const title = document.createElement('summary');
-  title.textContent = `${label} · HTTP ${result.status}${result.passed ? ' · Resultado esperado' : ` · Esperado HTTP ${result.expected}`}`;
-  title.dataset.result = result.passed ? 'passed' : 'failed';
-  const output = document.createElement('pre');
-  output.tabIndex = 0;
-  output.textContent = [
-    result.method + ' ' + result.path,
-    result.injected ? 'FI02 ativa nesta chamada' : null,
-    result.payload && JSON.stringify(result.payload, null, 2),
-    '',
-    'Resposta HTTP ' + result.status,
-    JSON.stringify(result.body, null, 2)
-  ].filter(line => line != null).join('\n');
-  details.append(title, output);
-  item.append(details);
-  list.append(item);
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
 }
 
-for (const panel of document.querySelectorAll('[data-guided]')) {
-  const next = panel.querySelector('[data-next]');
-  const reset = panel.querySelector('[data-reset]');
-  const status = panel.querySelector('[role=status]');
-  const log = panel.querySelector('ol');
-  const startLabel = next.textContent;
+function interval(startsAt, minutes) {
+  const end = new Date(Date.parse(startsAt) + minutes * 60_000).toISOString();
+  return startsAt.slice(11, 16) + ' – ' + end.slice(11, 16);
+}
+
+function mount(panel, config) {
+  const get = name => panel.querySelector('[data-' + name + ']');
+  const mode = panel.dataset.guided;
+  const bdd = mode === 'bdd';
+  const form = panel.querySelector('form');
+  const picker = [...panel.querySelectorAll('[data-person]')];
+  const toggle = get('inject');
+  const reset = get('reset');
+  const history = get('history');
+  const actions = config.steps.map((label, index) => {
+    const button = element('button', label, 'button outline');
+    button.type = 'button';
+    button.addEventListener('click', () => advance(index));
+    get('actions').append(button);
+    return button;
+  });
   let session;
   let position = 0;
-  let finished = false;
+  let busy = false;
+  let stopped = false;
+  let person = 'draft';
 
-  next.addEventListener('click', async () => {
-    next.disabled = reset.disabled = true;
-    try {
-      if (!session) {
-        session = await api(panel.dataset.guided, 'POST');
-        reset.hidden = false;
-      }
-      const result = await api(`${session.id}/${position}`, 'POST');
-      addResult(log, session.steps[position], result);
-      position++;
-      finished = !result.passed || position === session.steps.length;
-      next.textContent = finished ? 'Roteiro encerrado' : session.steps[position];
-      status.textContent = result.passed
-        ? (finished ? 'Roteiro concluído.' : 'Etapa conferida. Prossiga para a próxima.')
-        : 'O resultado divergiu do esperado. Confira a resposta ou reinicie.';
-    } catch (error) {
-      status.textContent = error.message;
-    } finally {
-      next.disabled = finished;
-      reset.disabled = false;
+  function showDraft() {
+    const item = config[person];
+    const [year, month, day] = item.startsAt.slice(0, 10).split('-');
+    form.elements.customer.value = item.customerName;
+    form.elements.service.value = services[item.serviceId];
+    form.elements.date.value = [day, month, year].join('/');
+    form.elements.interval.value = interval(item.startsAt, item.serviceId === 1 ? 30 : 60);
+    for (const button of picker) button.setAttribute('aria-pressed', String(button.dataset.person === person));
+  }
+
+  function controls() {
+    for (const [index, button] of actions.entries()) {
+      const ready = !busy && !stopped && index === position &&
+        (!bdd || index !== 1 || person === 'alternative') &&
+        (bdd || index !== 1 || toggle.checked) &&
+        (bdd || index !== 3 || !toggle.checked);
+      button.disabled = !ready;
+      button.classList.toggle('primary', index === position);
+      button.classList.toggle('outline', index !== position);
     }
-  });
+    reset.hidden = !session;
+    reset.disabled = busy;
+    for (const button of picker) button.disabled = busy || (button.dataset.person === 'alternative' && position === 0);
+    toggle.disabled = busy || stopped || ![1, 3].includes(position);
+  }
+
+  function showAgenda(rows) {
+    const list = get('reservations');
+    get('empty').hidden = rows.length > 0;
+    list.replaceChildren(...rows.map(row => {
+      const item = element('li', '');
+      const description = element('div', '');
+      description.append(element('strong', row.customerName + ' · ' + services[row.serviceId].split(' · ')[0]));
+      description.append(element('span', row.startsAt.slice(11, 16) + ' – ' + row.endsAt.slice(11, 16) + ' UTC · #' + row.id, 'appointment-date'));
+      const active = row.status === 'confirmed';
+      item.append(description, element('span', statuses[row.status], active ? 'status active' : 'status'));
+      return item;
+    }));
+  }
+
+  function display(label, result) {
+    const call = result.method + ' ' + result.path;
+    get('http-placeholder').hidden = true;
+    get('response').hidden = false;
+    get('payloads').hidden = false;
+    get('response').textContent = call + ' → HTTP ' + result.status;
+    get('response').dataset.expected = String(result.passed);
+    get('request').textContent = result.payload ? JSON.stringify(result.payload, null, 2) : 'Sem corpo. Veja a rota acima.';
+    get('body').textContent = JSON.stringify(result.body, null, 2);
+    const log = element('li', label + ' · HTTP ' + result.status);
+    history.querySelector('ol').append(log);
+    history.hidden = false;
+    showAgenda(result.appointments);
+
+    if (bdd) {
+      get('time-cut').classList.toggle('saved', result.appointments.some(row => row.serviceId === 1));
+      if (result.body?.error === 'SLOT_CONFLICT') {
+        get('time-massage').textContent = 'Massagem recusada';
+        get('time-massage').classList.add('rejected');
+        get('overlap-note').textContent = 'A faixa em comum é 14h–14h30. Só o corte ficou salvo.';
+      }
+    }
+    if (result.change) {
+      get('rollback').hidden = false;
+      for (const stage of ['before', 'intermediate', 'after']) {
+        get(stage).textContent = statuses[result.change[stage]] ?? 'Estado indisponível';
+      }
+    }
+  }
+
+  async function advance(index) {
+    busy = true;
+    controls();
+    try {
+      if (!session) session = await api(mode, 'POST');
+      const result = await api(session.id + '/' + index, 'POST');
+      display(config.steps[index], result);
+      position++;
+      stopped = !result.passed || position === actions.length;
+      const message = result.passed ? explanations[mode][index] : 'O resultado divergiu do esperado. Confira a resposta e reinicie.';
+      get('guided-status').textContent = message;
+    } catch (error) {
+      get('guided-status').textContent = error.message;
+    } finally {
+      busy = false;
+      controls();
+    }
+  }
 
   reset.addEventListener('click', async () => {
-    next.disabled = reset.disabled = true;
+    busy = true;
+    controls();
     try {
-      if (session) await api(session.id, 'DELETE');
+      await api(session.id, 'DELETE');
     } catch (error) {
       if (!error.message.includes('expirou')) {
-        status.textContent = error.message;
-        next.disabled = finished;
-        reset.disabled = false;
+        get('guided-status').textContent = error.message;
+        busy = false;
+        controls();
         return;
       }
     }
     session = undefined;
     position = 0;
-    finished = false;
-    log.replaceChildren();
-    status.textContent = 'Roteiro reiniciado.';
-    next.textContent = startLabel;
-    next.disabled = reset.disabled = false;
-    reset.hidden = true;
+    stopped = busy = toggle.checked = false;
+    person = 'draft';
+    showDraft();
+    showAgenda([]);
+    for (const name of ['response', 'payloads', 'rollback', 'history']) get(name).hidden = true;
+    history.querySelector('ol').replaceChildren();
+    get('http-placeholder').hidden = history.open = false;
+    get('time-cut').classList.remove('saved');
+    get('time-massage').textContent = 'Massagem de Bruno';
+    get('time-massage').classList.remove('rejected');
+    get('overlap-note').textContent = 'Os intervalos coincidem entre 14h e 14h30.';
+    get('guided-status').textContent = 'Prática reiniciada. Crie a reserva de Ana.';
+    controls();
+    actions[0].focus();
+  });
+
+  for (const button of picker) {
+    button.addEventListener('click', () => {
+      person = button.dataset.person;
+      showDraft();
+      controls();
+      if (position === 1) get('guided-status').textContent = person === 'alternative'
+        ? 'Os dados de Bruno já estão carregados. Tente agendar a massagem.'
+        : 'Selecione Bruno para ver a segunda reserva.';
+    });
+  }
+  toggle.addEventListener('change', () => {
+    get('guided-status').textContent = toggle.checked ? 'Falha ativa para a próxima tentativa.' : 'Falha desligada. Agora o cancelamento pode gravar o novo estado.';
+    controls();
+  });
+  form.addEventListener('submit', event => event.preventDefault());
+  get('practice-title').textContent = bdd ? 'Prática de sobreposição' : 'Prática de cancelamento com falha';
+  get('practice-intro').textContent = bdd
+    ? 'A agenda começa vazia. Use os dados de Ana e Bruno, já preenchidos e bloqueados.'
+    : 'A reserva já está preenchida e bloqueada. Você controla quando a falha acontece.';
+  get('profiles').hidden = !bdd;
+  get('overlap').hidden = !bdd;
+  get('inject-box').hidden = bdd;
+  get('guided-status').textContent = 'Comece criando a reserva de Ana.';
+  showDraft();
+  controls();
+}
+
+const template = document.getElementById('guided-template');
+for (const panel of document.querySelectorAll('[data-guided]')) {
+  panel.append(template.content.cloneNode(true));
+  api(panel.dataset.guided).then(config => mount(panel, config)).catch(error => {
+    panel.replaceChildren(element('p', error.message));
   });
 }

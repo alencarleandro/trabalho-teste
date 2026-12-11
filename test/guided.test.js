@@ -36,6 +36,8 @@ test('Os roteiros guiados exercitam as rotas reais em bancos separados', async c
   }
   assert.equal(actual[0][3].body.length, 1);
   assert.equal(actual[1][1].injected, true);
+  assert.deepEqual(actual[1][1].change, { before: 'confirmed', intermediate: 'cancelled', after: 'confirmed' });
+  assert.equal(actual[0][1].appointments[0].customerName, 'Ana Souza');
   assert.equal(actual[1][2].body.status, 'confirmed');
   assert.equal(actual[1][3].body.status, 'cancelled');
   assert.equal(actual[1][4].body.available, true);

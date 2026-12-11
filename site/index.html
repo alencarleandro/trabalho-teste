@@ -62,17 +62,7 @@
     <section id="bdd" class="results block">
       <div class="wrap">
         <div class="section-head"><div><p class="eyebrow">02 / COMPORTAMENTO</p><h2>BDD na prática</h2></div><p>Cinco cenários Gherkin exercitam a API por HTTP em um banco de teste.</p></div>
-        <article class="guided panel" data-guided="bdd">
-          <h3>Demonstração guiada de sobreposição</h3>
-          <p>As entradas já estão preenchidas. As duas tentativas usam a mesma agenda temporária.</p>
-          <dl class="guided-inputs">
-            <div><dt>Reserva de Ana</dt><dd>Corte de cabelo · 14h às 14h30 UTC</dd></div>
-            <div><dt>Tentativa de Bruno</dt><dd>Massagem · 13h30 às 14h30 UTC</dd></div>
-          </dl>
-          <div class="guided-actions"><button class="button primary" type="button" data-next>Criar a reserva de Ana</button><button class="quiet" type="button" data-reset hidden>Reiniciar roteiro</button></div>
-          <p class="guided-status" role="status"></p>
-          <ol class="guided-log"></ol>
-        </article>
+        <div class="guided" data-guided="bdd"></div>
         <div class="station">
           <div>
             <h3>Sobreposição de horários</h3>
@@ -90,17 +80,7 @@
     </section>
     <section id="falhas" class="wrap block">
       <div class="section-head"><div><p class="eyebrow">03 / CONSISTÊNCIA</p><h2>O que fica gravado após uma falha?</h2></div><p>Os testes usam bancos temporários próprios. A agenda da demonstração fica disponível durante a execução.</p></div>
-      <article class="guided panel" data-guided="falhas">
-        <h3>Demonstração guiada de cancelamento com falha</h3>
-        <p>Crie a reserva já preenchida. Depois, simule uma interrupção entre o UPDATE e o COMMIT e consulte o que ficou salvo.</p>
-        <dl class="guided-inputs">
-          <div><dt>Reserva de Ana</dt><dd>Corte de cabelo · 14h às 14h30 UTC</dd></div>
-          <div><dt>Falha predefinida</dt><dd>FI02 · Exceção antes da confirmação no banco</dd></div>
-        </dl>
-        <div class="guided-actions"><button class="button primary" type="button" data-next>Criar a reserva de Ana</button><button class="quiet" type="button" data-reset hidden>Reiniciar roteiro</button></div>
-        <p class="guided-status" role="status"></p>
-        <ol class="guided-log"></ol>
-      </article>
+      <div class="guided" data-guided="falhas"></div>
       <div class="station">
         <div class="faults">
           <article><h3>FI01 · INSERT interrompido</h3><p>Um trigger do SQLite aborta a criação. O teste espera HTTP 500, agenda vazia e HTTP 201 na nova tentativa.</p></article>
@@ -153,6 +133,63 @@
       </div>
     </section>
   </main>
+  <template id="guided-template">
+    <div class="guided-intro">
+      <div><h3 data-practice-title></h3><p data-practice-intro></p></div>
+      <button class="quiet" type="button" data-reset hidden>Reiniciar prática</button>
+    </div>
+    <div class="agenda-grid guided-grid">
+      <form class="panel">
+        <h3>Dados da reserva</h3>
+        <div class="guided-controls" data-profiles hidden>
+          <button class="button outline" type="button" data-person="draft" aria-pressed="true">Ana</button>
+          <button class="button outline" type="button" data-person="alternative" aria-pressed="false" disabled>Bruno</button>
+        </div>
+        <div class="fixed-fields">
+          <label>Cliente <input name="customer" readonly></label>
+          <label>Serviço <input name="service" readonly></label>
+          <label>Data do cenário <input name="date" readonly></label>
+          <label>Intervalo em UTC <input name="interval" readonly></label>
+        </div>
+        <label class="inject-switch" data-inject-box hidden>
+          <input type="checkbox" data-inject disabled>
+          <span><strong>Ativar falha no cancelamento</strong><small>Interrompe após o UPDATE e antes do COMMIT.</small></span>
+        </label>
+        <div class="guided-controls" data-actions></div>
+        <p class="feedback" data-guided-status role="status">Carregando a prática…</p>
+      </form>
+      <div class="panel guided-agenda">
+        <h3>Reservas gravadas nesta prática</h3>
+        <p class="muted" data-empty>Nenhuma reserva gravada.</p>
+        <ul class="appointments" data-reservations></ul>
+        <div class="overlap" data-overlap hidden>
+          <h4>Comparação dos horários</h4>
+          <div class="time-labels"><span>13h30</span><span>14h</span><span>14h30</span></div>
+          <div class="time-row" aria-label="Corte de Ana das 14h às 14h30"><span class="time-cut" data-time-cut>Corte de Ana</span></div>
+          <div class="time-row" aria-label="Massagem de Bruno das 13h30 às 14h30"><span class="time-massage" data-time-massage>Massagem de Bruno</span></div>
+          <p data-overlap-note>Os intervalos coincidem entre 14h e 14h30.</p>
+        </div>
+        <div class="rollback" data-rollback hidden>
+          <h4>O que aconteceu com a reserva</h4>
+          <dl>
+            <div><dt>Antes do cancelamento</dt><dd data-before></dd></div>
+            <div><dt>Após o UPDATE, dentro da transação</dt><dd data-intermediate></dd></div>
+            <div><dt>No banco, depois do rollback</dt><dd data-after></dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="panel http guided-http">
+      <h3>Requisição e resposta HTTP</h3>
+      <p data-http-placeholder>Aplique uma ação para inspecionar a chamada e o retorno real da API.</p>
+      <p class="guided-response" data-response hidden></p>
+      <div class="guided-payloads" data-payloads hidden>
+        <div><h4>Enviado</h4><pre data-request tabindex="0"></pre></div>
+        <div><h4>Recebido</h4><pre data-body tabindex="0"></pre></div>
+      </div>
+      <details class="guided-history" data-history hidden><summary>Histórico desta prática</summary><ol></ol></details>
+    </div>
+  </template>
   <footer><div class="wrap">AgendaFácil <span>Node.js e SQLite</span></div></footer>
 </body>
 </html>

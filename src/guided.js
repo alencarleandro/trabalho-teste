@@ -58,10 +58,14 @@ export function createGuidedLab() {
     }
     const id = randomUUID();
     const session = { scenario, results: [], appointmentId: null, injecting: false, busy: false };
-    const { server } = createApi({
+    const { server, db } = createApi({
       dbPath: ':memory:',
       now: () => Date.parse('2030-06-01T12:00:00Z'),
-      checkpoint() { if (session.injecting) throw new Error('FI02: interrupção entre UPDATE e COMMIT'); },
+      checkpoint(_stage, id) {
+        if (!session.injecting) return;
+        session.intermediate = db.prepare('SELECT status FROM appointments WHERE id = ?').get(id)?.status;
+        throw new Error('FI02: interrupção entre UPDATE e COMMIT');
+      },
       onError(error) { if (!session.injecting) console.error(error); }
     });
     session.server = server;
@@ -87,6 +91,7 @@ export function createGuidedLab() {
     }
     session.busy = true;
     session.injecting = step.inject === true;
+    session.intermediate = undefined;
     try {
       const route = step.path.replace(':id', session.appointmentId);
       const raw = await fetch(session.origin + route, {
@@ -96,9 +101,19 @@ export function createGuidedLab() {
         signal: AbortSignal.timeout(3000)
       });
       const body = await raw.json();
+      const snapshot = await fetch(session.origin + '/appointments', {
+        headers: { connection: 'close' }, signal: AbortSignal.timeout(3000)
+      });
+      if (!snapshot.ok) throw new Error('Não foi possível ler a agenda após a etapa.');
+      const appointments = await snapshot.json();
       const result = {
         method: step.method, path: route, payload: step.payload, status: raw.status,
-        expected: step.expected, body, injected: session.injecting,
+        expected: step.expected, body, appointments, injected: session.injecting,
+        change: session.injecting ? {
+          before: session.results.at(-1)?.appointments[0]?.status,
+          intermediate: session.intermediate,
+          after: appointments.find(item => item.id === session.appointmentId)?.status
+        } : undefined,
         passed: raw.status === step.expected && step.check(body)
       };
       if (position === 0 && result.passed) session.appointmentId = body.id;
@@ -129,6 +144,13 @@ export function createGuidedLab() {
       const match = /^\/lab\/guiado\/(bdd|falhas|[a-f0-9-]{36})(?:\/(\d))?$/.exec(path);
       if (!match) return json(response, 404, { message: 'Roteiro não encontrado.' });
       const [, key, index] = match;
+      if (request.method === 'GET' && index === undefined && Object.hasOwn(scenarios, key)) {
+        return json(response, 200, {
+          draft: cut,
+          alternative: key === 'bdd' ? massage : null,
+          steps: scenarios[key].map(step => step.label)
+        });
+      }
       if (request.method === 'POST' && index === undefined && Object.hasOwn(scenarios, key)) {
         return start(response, key);
       }
