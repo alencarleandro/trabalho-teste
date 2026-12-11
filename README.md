@@ -1,5 +1,9 @@
 # AgendaFácil
 
+## 🧪 [Acesse aqui o laboratório do AgendaFácil no Arsenal](https://arsenal.dev.br/agenda-facil/)
+
+Faça uma reserva, execute os cenários BDD, simule falhas e compare o desempenho com 10 e 30 usuários.
+
 **[Baixar o vídeo final da equipe (MP4, 5 min 42 s)](https://github.com/alencarleandro/trabalho-teste/raw/refs/heads/main/materiais/Video%20trabalho%20teste%20-%20IsabellaLuisa_LeandroAlencar_NatalieAbreu%2CIslayderJackson_MatheusDias_ViniciusGomes.mp4)**
 
 API REST para agendar serviços em uma agenda compartilhada. Projeto de Teste de Software com especificação executável em BDD, injeção de falhas e experimentos de desempenho.
