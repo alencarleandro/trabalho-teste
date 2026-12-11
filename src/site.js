@@ -10,10 +10,8 @@ const assets = new Map([
   ['/materiais/desempenho.txt', ['../evidencias/desempenho.txt', 'text/plain; charset=utf-8']],
   ['/materiais/desempenho.json', ['../evidencias/desempenho.json', 'application/json; charset=utf-8']],
   ['/materiais/analise.md', ['../evidencias/analise-desempenho.md', 'text/plain; charset=utf-8']],
-  ['/materiais/enunciado.pdf', ['../../Trabalho_Final_Teste_de_Software.pdf', 'application/pdf']],
-  ['/materiais/apresentacao.pptx', ['../../Apresentacao/AgendaFacil_Apresentacao.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation']],
-  ['/materiais/demo.mp4', ['../../AgendaFacil_Demonstracao.mp4', 'video/mp4']],
-  ['/materiais/codigo.zip', ['../../AgendaFacil_Codigo.zip', 'application/zip']]
+  ['/materiais/apresentacao.pptx', ['../materiais/AgendaFacil_Apresentacao.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation']],
+  ['/materiais/demo.mp4', ['../materiais/AgendaFacil_Demonstracao.mp4', 'video/mp4']]
 ]);
 
 export function createSite(prefix) {
@@ -42,7 +40,6 @@ export function createSite(prefix) {
     }
 
     const headers = { 'content-type': type, 'accept-ranges': 'bytes' };
-    if (path.endsWith('.zip')) headers['content-disposition'] = 'attachment; filename="AgendaFacil_Codigo.zip"';
     let start = 0;
     let end = size - 1;
     let status = 200;

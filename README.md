@@ -99,7 +99,7 @@ Consulte a [análise e os resultados](evidencias/analise-desempenho.md), o [log 
 
 ## Site demonstrativo e Arsenal
 
-O servidor oferece o site em `/` e a API nas rotas da tabela acima. O site cria reservas fictícias, testa a disponibilidade, permite cancelar e carrega as evidências reais do trabalho. O vídeo, o enunciado e o ZIP ficam na pasta imediatamente acima deste repositório, com o PowerPoint na subpasta `Apresentacao`.
+O servidor oferece o site em `/` e a API nas rotas da tabela acima. O site cria reservas fictícias, testa a disponibilidade, permite cancelar e carrega as evidências reais do trabalho. O [vídeo demonstrativo](materiais/AgendaFacil_Demonstracao.mp4) e a [apresentação PowerPoint](materiais/AgendaFacil_Apresentacao.pptx) acompanham o repositório.
 
 | Campo de cadastro no Arsenal | Valor |
 |---|---|
