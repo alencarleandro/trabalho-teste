@@ -99,7 +99,7 @@ Instale o k6 seguindo a [documentação oficial](https://grafana.com/docs/k6/lat
 
 ## Site demonstrativo e Arsenal
 
-O servidor oferece o site em `/` e a API nas rotas da tabela acima. O site cria reservas fictícias, testa a disponibilidade, permite cancelar e carrega as evidências reais do trabalho. O [vídeo demonstrativo](materiais/AgendaFacil_Demonstracao.mp4) e a [apresentação PowerPoint](materiais/AgendaFacil_Apresentacao.pptx) acompanham o repositório.
+O servidor oferece o CRUD e as três estações de teste em `/`. O site cria reservas fictícias, consulta a disponibilidade, permite cancelar e carrega as evidências reais do trabalho. O [vídeo demonstrativo](materiais/AgendaFacil_Demonstracao.mp4) e a [apresentação PowerPoint](materiais/AgendaFacil_Apresentacao.pptx) estão no repositório.
 
 | Campo de cadastro no Arsenal | Valor |
 |---|---|
@@ -112,7 +112,7 @@ O servidor oferece o site em `/` e a API nas rotas da tabela acima. O site cria 
 
 O comando de demonstração para o Arsenal usa a rota `/agenda-facil`, a porta 4122 e o banco dedicado `data/arsenal-demo.sqlite`. Nesse modo, os dados do cliente são fixados no servidor e as reservas publicadas no site têm caráter demonstrativo.
 
-## Apresentação pelo laboratório
+## Testes no laboratório
 
 Use as demonstrações guiadas das estações BDD e injeção de falhas antes dos executores automáticos. No BDD, crie o corte da Ana e tente agendar a massagem do Bruno com os horários predefinidos. Em falhas, crie a reserva, cancele com FI02 ativa, consulte o estado e tente novamente. Cada etapa envia uma chamada HTTP real e permite abrir seu corpo. As práticas usam bancos SQLite temporários próprios e podem ser reiniciadas durante a apresentação.
 

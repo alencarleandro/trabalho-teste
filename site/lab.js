@@ -57,9 +57,3 @@ query('').then(() => {
   }
   lock(false);
 }).catch(() => panels.forEach(p => p.querySelector('[role=status]').textContent = 'Executor indisponível. Consulte as evidências da entrega.'));
-const full = byId('present');
-if (document.fullscreenEnabled) {
-  full.hidden = false;
-  full.onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-  document.addEventListener('fullscreenchange', () => full.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia');
-}

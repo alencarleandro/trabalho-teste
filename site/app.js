@@ -40,13 +40,13 @@ function slot() {
   return { serviceId: Number(serviceInput.value), startsAt: new Date(dateInput.value).toISOString() };
 }
 
-async function showAppointments() {
+async function showAppointments(inspect = false) {
   const button = get('refresh');
   const list = get('appointments');
   const status = get('list-status');
   button.disabled = true;
   try {
-    const rows = await request('appointments');
+    const rows = await request('appointments', inspect ? { method: 'GET' } : undefined);
     list.replaceChildren(...rows.slice().reverse().map((row) => {
       const active = row.status === 'confirmed';
       const item = element('li');
@@ -55,6 +55,17 @@ async function showAppointments() {
       content.append(element('span', `${dateFormat.format(new Date(row.startsAt))} · #${row.id}`, 'appointment-date'));
       const actions = element('div', '', 'appointment-actions');
       actions.append(element('span', active ? 'Confirmada' : 'Cancelada', active ? 'status active' : 'status'));
+      const detail = element('button', 'Consultar', 'quiet cancel');
+      detail.type = 'button';
+      detail.setAttribute('aria-label', 'Consultar reserva #' + row.id);
+      detail.addEventListener('click', async () => {
+        try {
+          await request(`appointments/${row.id}`, { method: 'GET' });
+        } catch (error) {
+          feedback(error.message, 'error');
+        }
+      });
+      actions.append(detail);
       if (active) {
         const cancel = element('button', 'Cancelar', 'quiet cancel');
         cancel.type = 'button';
@@ -83,7 +94,7 @@ async function showAppointments() {
   }
 }
 
-get('refresh').addEventListener('click', showAppointments);
+get('refresh').addEventListener('click', () => showAppointments(true));
 
 checkButton.addEventListener('click', async () => {
   if (!form.reportValidity()) return;
@@ -140,6 +151,7 @@ async function showMetrics() {
       users.scope = 'row';
       row.append(users);
       for (const [value, digits, unit] of [
+        [result.targetSeconds, 0, ' s'], [result.requests, 0, ''],
         [result.meanMs, 3, ' ms'], [result.p95Ms, 3, ' ms'],
         [result.requestsPerSecond, 2, ''], [result.errorPercent, 3, '%']
       ]) row.append(element('td', metricsFormat(digits).format(value) + unit));

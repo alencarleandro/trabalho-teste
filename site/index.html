@@ -13,7 +13,6 @@
   <header class="masthead">
     <div class="wrap header-inner">
       <a class="brand" href="./"><span class="brand-icon" aria-hidden="true"><span></span></span>AgendaFácil</a>
-      <button class="quiet present" type="button" id="present" hidden>Tela cheia</button>
     </div>
   </header>
   <main>
@@ -21,9 +20,8 @@
       <div class="wrap hero-inner">
         <div>
           <p class="eyebrow">TRABALHO FINAL DE TESTE DE SOFTWARE</p>
-          <h1>Laboratório<br>AgendaFácil</h1>
-          <p class="intro">Faça uma reserva pela API, observe os testes rodarem e use as evidências para discutir o que acontece sob falha e sob carga.</p>
-          <div class="actions"><a class="button primary" href="%%BASE%%#agenda">Começar pela API</a><a class="button secondary" href="materiais/apresentacao.pptx" download>Baixar slides</a></div>
+          <h1>AgendaFácil</h1>
+          <p class="intro">Gestão de agendamentos e laboratório de testes da API.</p>
         </div>
         <div class="hero-art" aria-hidden="true">
           <div class="mini-top"><span></span><span></span><span></span></div>
@@ -31,12 +29,11 @@
         </div>
       </div>
     </section>
-    <nav class="lab-nav" aria-label="Roteiro da apresentação">
-      <div class="wrap"><a href="%%BASE%%#agenda">01 API</a><a href="%%BASE%%#bdd">02 BDD</a><a href="%%BASE%%#falhas">03 Injeção de falhas</a><a href="%%BASE%%#carga">04 Desempenho</a><a href="%%BASE%%#materiais">05 Conclusão e materiais</a></div>
+    <nav class="lab-nav" aria-label="Seções do laboratório">
+      <div class="wrap"><a href="%%BASE%%#agenda">CRUD</a><a href="%%BASE%%#bdd">1. BDD</a><a href="%%BASE%%#falhas">2. Injeção de falhas</a><a href="%%BASE%%#carga">3. Desempenho</a></div>
     </nav>
     <section id="agenda" class="wrap block">
-      <div class="section-head"><div><p class="eyebrow">01 / API REST</p><h2>Uma agenda, sem sobreposição</h2></div><p>As reservas usam um cliente fictício. Os horários seguem o fuso do navegador.</p></div>
-      <ol class="procedure"><li>Consulte e reserve o horário.</li><li>Repita a reserva para receber HTTP 409.</li><li>Cancele e consulte novamente.</li></ol>
+      <div class="section-head"><div><p class="eyebrow">CRUD DA API REST</p><h2>Catálogo e agendamentos</h2></div><p>As reservas usam um cliente fictício. Os horários seguem o fuso do navegador.</p></div>
       <div class="agenda-grid">
         <form id="booking" class="panel">
           <h3>Nova reserva</h3>
@@ -54,53 +51,65 @@
         </div>
       </div>
       <div class="http panel">
-        <div class="panel-head"><h3>Resposta HTTP da demonstração</h3><button id="show-catalog" type="button" class="quiet">Consultar catálogo</button></div>
+        <div class="panel-head"><h3>Resposta HTTP</h3><button id="show-catalog" type="button" class="quiet">Consultar catálogo</button></div>
         <p id="http-status">Selecione uma ação acima para inspecionar a resposta real da API.</p>
         <pre id="http-body" tabindex="0" hidden></pre>
       </div>
     </section>
     <section id="bdd" class="results block">
       <div class="wrap">
-        <div class="section-head"><div><p class="eyebrow">02 / COMPORTAMENTO</p><h2>BDD na prática</h2></div><p>Cinco cenários Gherkin exercitam a API por HTTP em um banco de teste.</p></div>
+        <div class="section-head"><div><p class="eyebrow">DESAFIO 1</p><h2>BDD</h2></div><p>Cinco cenários Gherkin exercitam a API por HTTP em um banco de teste.</p></div>
         <div class="guided" data-guided="bdd"></div>
         <div class="station">
           <div>
             <h3>Sobreposição de horários</h3>
             <dl class="scenario"><dt>Dado</dt><dd>Um corte está reservado das 14h às 14h30.</dd><dt>Quando</dt><dd>Outra pessoa pede uma massagem de 60 minutos às 13h30.</dd><dt>Então</dt><dd>A API responde 409 e o intervalo continua indisponível.</dd></dl>
-            <a href="materiais/agendamentos.feature">Ver os cinco cenários</a>
+            <a href="materiais/agendamentos.feature">Abrir especificação Gherkin</a>
           </div>
           <div class="runner" data-profile="bdd">
-            <div class="runner-head"><h3>Saída do executor</h3><a href="materiais/bdd.txt">Log da entrega</a></div>
+            <div class="runner-head"><h3>Execução automatizada</h3><a href="materiais/bdd.txt">Evidência da execução</a></div>
             <pre tabindex="0">npm run test:bdd</pre>
             <div class="runner-actions"><button class="button primary" type="button" disabled>Executar os cinco cenários</button><p role="status">Verificando o executor…</p></div>
           </div>
         </div>
-        <details class="cue"><summary>Nota para apresentar</summary><p>A nova reserva começa antes do corte e termina depois do início dele. Mostre que a regra usa a duração dos dois serviços.</p></details>
+        <div class="panel evidence">
+          <h3>Comportamentos cobertos</h3>
+          <div class="table-scroll"><table class="scenario-table">
+            <thead><tr><th scope="col">Cenário</th><th scope="col">Resultado verificado</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Reserva válida</th><td>HTTP 201 e mesma reserva após reiniciar a API.</td></tr>
+              <tr><th scope="row">Data passada</th><td>HTTP 422 e nenhuma reserva gravada.</td></tr>
+              <tr><th scope="row">Horários sobrepostos</th><td>HTTP 409, intervalo ocupado e só a primeira reserva gravada.</td></tr>
+              <tr><th scope="row">Cancelamento</th><td>HTTP 200, status cancelado e nova reserva aceita no horário liberado.</td></tr>
+              <tr><th scope="row">Horários adjacentes</th><td>HTTP 201 quando a nova reserva começa no fim da anterior.</td></tr>
+            </tbody>
+          </table></div>
+        </div>
       </div>
     </section>
     <section id="falhas" class="wrap block">
-      <div class="section-head"><div><p class="eyebrow">03 / CONSISTÊNCIA</p><h2>O que fica gravado após uma falha?</h2></div><p>Os testes usam bancos temporários próprios. A agenda da demonstração fica disponível durante a execução.</p></div>
+      <div class="section-head"><div><p class="eyebrow">DESAFIO 2</p><h2>Injeção de falhas</h2></div><p>Duas falhas controladas no SQLite verificam a resposta HTTP e a consistência dos dados.</p></div>
       <div class="guided" data-guided="falhas"></div>
       <div class="station">
         <div class="faults">
-          <article><h3>FI01 · INSERT interrompido</h3><p>Um trigger do SQLite aborta a criação. O teste espera HTTP 500, agenda vazia e HTTP 201 na nova tentativa.</p></article>
-          <article><h3>FI02 · Cancelamento revertido</h3><p>Uma exceção após o UPDATE dispara rollback. Depois de reiniciar a API, a reserva deve permanecer confirmada.</p></article>
+          <article><h3>FI01 · Falha no INSERT</h3><p>Um trigger do SQLite aborta a criação. A API retorna HTTP 500, com zero reservas gravadas e horário livre. Com o trigger removido, a mesma solicitação retorna HTTP 201.</p></article>
+          <article><h3>FI02 · Falha antes do COMMIT</h3><p>Uma exceção interrompe o cancelamento após o UPDATE. A API retorna HTTP 500 e a reserva segue confirmada mesmo após reiniciar a API. A segunda tentativa retorna HTTP 200 e libera o horário.</p></article>
         </div>
         <div class="runner" data-profile="falhas">
-          <div class="runner-head"><h3>Saída do executor</h3><a href="materiais/fault-injection.txt">Log da entrega</a></div>
+          <div class="runner-head"><h3>Execução automatizada</h3><a href="materiais/fault-injection.txt">Evidência da execução</a></div>
           <pre tabindex="0">npm run test:faults</pre>
           <div class="runner-actions"><button class="button primary" type="button" disabled>Executar as duas falhas</button><p role="status">Verificando o executor…</p></div>
         </div>
       </div>
-      <details class="cue"><summary>Nota para apresentar</summary><p>No FI02, identifique no log o estado intermediário <code>cancelled</code> dentro da transação e o estado <code>confirmed</code> que reaparece após o reinício.</p></details>
+      <div class="panel evidence"><h3>Consistência e melhorias</h3><p>No FI01, a gravação foi bloqueada. No FI02, o rollback desfez a atualização antes de ela ser confirmada. Um teste adicional pode simular o bloqueio do SQLite por outra conexão. Identificadores de requisição nos logs também ajudariam a rastrear cada falha.</p></div>
     </section>
     <section id="carga" class="results block">
       <div class="wrap">
-        <div class="section-head"><div><p class="eyebrow">04 / DESEMPENHO</p><h2>O efeito de triplicar a carga</h2></div><p>O p95 indica o tempo em que pelo menos 95% das requisições terminaram.</p></div>
+        <div class="section-head"><div><p class="eyebrow">DESAFIO 3</p><h2>Teste de desempenho</h2></div><p>O p95 indica o tempo em que pelo menos 95% das requisições terminaram.</p></div>
         <article class="performance"><h3>Experimentos com Grafana k6</h3><p>GET /services, 60 segundos de medição por carga e aquecimento idêntico de 5 segundos. API e k6 em processos separados na mesma máquina.</p>
           <div class="performance-grid">
             <div id="p95-chart" class="chart" aria-label="Comparação de p95"></div>
-            <div class="table-scroll"><table><thead><tr><th scope="col">Usuários</th><th scope="col">Média</th><th scope="col">p95</th><th scope="col">Req/s</th><th scope="col">Erros</th></tr></thead><tbody id="metrics"></tbody></table></div>
+            <div class="table-scroll"><table><thead><tr><th scope="col">Usuários</th><th scope="col">Duração</th><th scope="col">Requisições</th><th scope="col">Média</th><th scope="col">p95</th><th scope="col">Req/s</th><th scope="col">Erros</th></tr></thead><tbody id="metrics"></tbody></table></div>
           </div>
           <p id="metrics-status" role="status"></p>
           <p class="performance-note" id="performance-note"></p>
@@ -116,21 +125,7 @@
           </div>
         </div>
         <div id="live-metrics" class="performance" hidden><h3>Métricas da rodada ao vivo</h3><div class="table-scroll"><table><thead><tr><th scope="col">Usuários</th><th scope="col">Média</th><th scope="col">p95</th><th scope="col">Req/s</th><th scope="col">Erros</th></tr></thead><tbody id="live-rows"></tbody></table></div></div>
-        <details class="cue"><summary>Nota para apresentar</summary><p>Compare o p95, a vazão e a taxa de erros. Os processos compartilharam a máquina. Para localizar um gargalo, repita as cargas em máquinas separadas e monitore CPU, memória e atraso do event loop.</p></details>
-      </div>
-    </section>
-    <section id="materiais" class="wrap block materials">
-      <div class="section-head"><div><p class="eyebrow">05 / CONCLUSÃO</p><h2>O que os testes mostram</h2></div></div>
-      <ul class="findings"><li>A API protegeu os intervalos das reservas nos cenários executados.</li><li>O rollback preservou o estado quando o cancelamento falhou.</li><li>A carga mediu a leitura do catálogo. Escritas concorrentes são o próximo experimento.</li></ul>
-      <h3 class="materials-title">Materiais para apresentar</h3>
-      <div class="materials-grid">
-        <video controls preload="none" playsinline aria-label="Vídeo demonstrativo do AgendaFácil"><source src="materiais/demo.mp4" type="video/mp4"></video>
-        <div class="downloads">
-          <a href="https://github.com/alencarleandro/trabalho-teste">Ver código e evidências no GitHub <span>GIT</span></a>
-          <a href="materiais/apresentacao.pptx" download>Baixar slides da rodada original <span>PPTX</span></a>
-          <a href="materiais/demo.mp4" download>Baixar vídeo da rodada original <span>MP4</span></a>
-          <a href="materiais/api.txt">Consultar a demonstração da API <span>TXT</span></a>
-        </div>
+        <div class="panel evidence"><h3>Limites da medição e melhorias</h3><p>O ensaio cobriu uma rota de leitura e uma execução por nível de carga. Como a API e o k6 compartilharam a máquina, os resultados descrevem esta rodada. Para investigar o gargalo, é possível repetir as cargas, isolar o gerador e medir CPU, memória e atraso do event loop. Uma nova rodada pode medir escrita e bloqueios no SQLite.</p></div>
       </div>
     </section>
   </main>

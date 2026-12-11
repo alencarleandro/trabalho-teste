@@ -7,16 +7,13 @@ const assets = new Map([
   ['/lab-ui.js', ['../site/lab.js', 'text/javascript; charset=utf-8']],
   ['/guided-ui.js', ['../site/guided.js', 'text/javascript; charset=utf-8']],
   ['/materiais/agendamentos.feature', ['../test/agendamentos.feature', 'text/plain; charset=utf-8']],
-  ['/materiais/api.txt', ['../evidencias/api.txt', 'text/plain; charset=utf-8']],
   ['/materiais/bdd.txt', ['../evidencias/bdd.txt', 'text/plain; charset=utf-8']],
   ['/materiais/fault-injection.txt', ['../evidencias/fault-injection.txt', 'text/plain; charset=utf-8']],
   ['/materiais/desempenho.txt', ['../evidencias/desempenho.txt', 'text/plain; charset=utf-8']],
   ['/materiais/desempenho.json', ['../evidencias/desempenho.json', 'application/json; charset=utf-8']],
   ['/materiais/k6-A.json', ['../evidencias/k6-A.json', 'application/json; charset=utf-8']],
   ['/materiais/k6-B.json', ['../evidencias/k6-B.json', 'application/json; charset=utf-8']],
-  ['/materiais/analise.md', ['../evidencias/analise-desempenho.md', 'text/plain; charset=utf-8']],
-  ['/materiais/apresentacao.pptx', ['../materiais/AgendaFacil_Apresentacao.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation']],
-  ['/materiais/demo.mp4', ['../materiais/AgendaFacil_Demonstracao.mp4', 'video/mp4']]
+  ['/materiais/analise.md', ['../evidencias/analise-desempenho.md', 'text/plain; charset=utf-8']]
 ]);
 
 export function createSite(prefix) {
