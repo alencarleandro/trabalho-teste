@@ -6,6 +6,7 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "start": "node src/server.js",
+    "start:arsenal": "node scripts/arsenal.js",
     "test": "node --test --test-reporter=spec",
     "test:bdd": "node --test --test-reporter=spec test/bdd.test.js",
     "test:faults": "node --test --test-reporter=spec test/faults.test.js",

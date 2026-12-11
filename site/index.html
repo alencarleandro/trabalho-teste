@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12342c">
+  <base href="%%BASE%%">
+  <title>AgendaFácil · Teste de Software</title>
+  <link rel="stylesheet" href="ui.css">
+  <script type="module" src="ui.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap header-inner">
+      <a class="brand" href="./"><span class="brand-icon" aria-hidden="true"><span></span></span>AgendaFácil</a>
+      <nav aria-label="Seções"><a href="%%BASE%%#agenda">Agenda</a><a href="%%BASE%%#testes">Testes</a><a href="%%BASE%%#materiais">Materiais</a></nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="wrap hero-inner">
+        <div>
+          <p class="eyebrow">TRABALHO FINAL DE TESTE DE SOFTWARE</p>
+          <h1>AgendaFácil</h1>
+          <p class="intro">Experimente uma API de reservas e veja o que aconteceu quando testamos suas regras, provocamos falhas e aumentamos a carga.</p>
+          <div class="actions"><a class="button primary" href="%%BASE%%#agenda">Testar a agenda</a><a class="button secondary" href="%%BASE%%#materiais">Ver materiais</a></div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="mini-top"><span></span><span></span><span></span></div>
+          <div class="mini-grid"><span></span><span></span><span></span><span></span><span></span><span class="marked">14:00</span><span></span><span></span><span></span><span></span><span></span><span class="mint">14:30</span><span></span><span></span><span></span><span></span></div>
+        </div>
+      </div>
+    </section>
+    <section id="agenda" class="wrap block">
+      <div class="section-head"><div><p class="eyebrow">DEMONSTRAÇÃO</p><h2>Agenda de serviços</h2></div><p>As reservas usam um cliente fictício. Os horários seguem o fuso do seu navegador.</p></div>
+      <div class="agenda-grid">
+        <form id="booking" class="panel">
+          <h3>Nova reserva</h3>
+          <label for="service">Serviço</label>
+          <select id="service" required disabled><option value="">Carregando serviços…</option></select>
+          <label for="start">Data e horário</label>
+          <input id="start" type="datetime-local" required>
+          <div class="actions"><button class="button primary" type="submit" disabled>Reservar</button><button class="button outline" id="check" type="button" disabled>Ver disponibilidade</button></div>
+          <p class="feedback" id="feedback" role="status"></p>
+        </form>
+        <div class="panel">
+          <div class="panel-head"><h3>Reservas cadastradas</h3><button id="refresh" class="quiet" type="button">Atualizar</button></div>
+          <p class="muted" id="list-status" role="status">Carregando reservas…</p>
+          <ul id="appointments" class="appointments"></ul>
+        </div>
+      </div>
+    </section>
+    <section id="testes" class="results">
+      <div class="wrap block">
+        <div class="section-head"><div><p class="eyebrow">EVIDÊNCIAS</p><h2>Resultados dos testes</h2></div></div>
+        <div class="test-grid">
+          <article><p class="large">5 de 5</p><h3>Cenários BDD</h3><p>As reservas persistiram após reinício. A API rejeitou datas passadas e sobreposições e aceitou horários adjacentes.</p><a href="materiais/bdd.txt">Abrir log de BDD</a></article>
+          <article><p class="large">2 de 2</p><h3>Injeções de falhas</h3><p>O INSERT abortado deixou o horário livre. A falha no cancelamento preservou a reserva confirmada.</p><a href="materiais/fault-injection.txt">Abrir log de falhas</a></article>
+        </div>
+        <article class="performance"><h3>Desempenho do catálogo</h3><p>GET /services, 60 segundos por carga. API e gerador na mesma máquina.</p>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Usuários</th><th scope="col">Média</th><th scope="col">p95</th><th scope="col">Req/s</th><th scope="col">Erros</th></tr></thead><tbody id="metrics"></tbody></table></div>
+          <p id="metrics-status" role="status"></p>
+          <p class="performance-note">Com 30 usuários, o p95 foi 2,83 vezes maior e a vazão caiu 1,88% nesta rodada.</p>
+          <a href="materiais/analise.md">Ler análise</a> <a href="materiais/desempenho.txt">Abrir log de carga</a> <a href="materiais/desempenho.json">Baixar dados em JSON</a>
+        </article>
+      </div>
+    </section>
+    <section id="materiais" class="wrap block materials">
+      <div class="section-head"><div><p class="eyebrow">MATERIAIS DO PROJETO</p><h2>Vídeo e arquivos</h2></div></div>
+      <div class="materials-grid">
+        <video controls preload="none" playsinline aria-label="Vídeo demonstrativo do AgendaFácil"><source src="materiais/demo.mp4" type="video/mp4"></video>
+        <div class="downloads">
+          <a href="materiais/codigo.zip" download>Baixar código e evidências <span>ZIP</span></a>
+          <a href="materiais/apresentacao.pptx" download>Baixar slides da apresentação <span>PPTX</span></a>
+          <a href="materiais/demo.mp4" download>Baixar vídeo demonstrativo <span>MP4</span></a>
+          <a href="materiais/api.txt">Consultar a demonstração da API <span>TXT</span></a>
+          <a href="materiais/enunciado.pdf">Ler o enunciado do trabalho <span>PDF</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap">AgendaFácil <span>Node.js e SQLite</span></div></footer>
+</body>
+</html>

@@ -1,0 +1,78 @@
+import { readFileSync, statSync, createReadStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+
+const assets = new Map([
+  ['/ui.css', ['../site/style.css', 'text/css; charset=utf-8']],
+  ['/ui.js', ['../site/app.js', 'text/javascript; charset=utf-8']],
+  ['/materiais/api.txt', ['../evidencias/api.txt', 'text/plain; charset=utf-8']],
+  ['/materiais/bdd.txt', ['../evidencias/bdd.txt', 'text/plain; charset=utf-8']],
+  ['/materiais/fault-injection.txt', ['../evidencias/fault-injection.txt', 'text/plain; charset=utf-8']],
+  ['/materiais/desempenho.txt', ['../evidencias/desempenho.txt', 'text/plain; charset=utf-8']],
+  ['/materiais/desempenho.json', ['../evidencias/desempenho.json', 'application/json; charset=utf-8']],
+  ['/materiais/analise.md', ['../evidencias/analise-desempenho.md', 'text/plain; charset=utf-8']],
+  ['/materiais/enunciado.pdf', ['../../Trabalho_Final_Teste_de_Software.pdf', 'application/pdf']],
+  ['/materiais/apresentacao.pptx', ['../../AgendaFacil_Apresentacao.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation']],
+  ['/materiais/demo.mp4', ['../../AgendaFacil_Demonstracao.mp4', 'video/mp4']],
+  ['/materiais/codigo.zip', ['../../AgendaFacil_Codigo.zip', 'application/zip']]
+]);
+
+export function createSite(prefix) {
+  const index = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8')
+    .replaceAll('%%BASE%%', `${prefix}/`);
+
+  async function send(request, response, path) {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return false;
+    if (path === '/') {
+      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      response.end(request.method === 'HEAD' ? undefined : index);
+      return true;
+    }
+    if (!assets.has(path)) return false;
+
+    const [relative, type] = assets.get(path);
+    const file = new URL(relative, import.meta.url);
+    let size;
+    try {
+      size = statSync(file).size;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+      response.end('Material indisponível neste ambiente.');
+      return true;
+    }
+
+    const headers = { 'content-type': type, 'accept-ranges': 'bytes' };
+    if (path.endsWith('.zip')) headers['content-disposition'] = 'attachment; filename="AgendaFacil_Codigo.zip"';
+    let start = 0;
+    let end = size - 1;
+    let status = 200;
+    if (request.headers.range) {
+      const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range);
+      if (range?.[1]) {
+        start = Number(range[1]);
+        if (range[2]) end = Math.min(end, Number(range[2]));
+      } else if (range?.[2]) {
+        start = Math.max(0, size - Number(range[2]));
+      }
+      if (!range || (!range[1] && !range[2]) || start > end) {
+        response.writeHead(416, { 'content-range': `bytes */${size}` });
+        response.end();
+        return true;
+      }
+      status = 206;
+      headers['content-range'] = `bytes ${start}-${end}/${size}`;
+    }
+    headers['content-length'] = end - start + 1;
+    response.writeHead(status, headers);
+    if (request.method === 'HEAD' || size === 0) response.end();
+    else {
+      try {
+        await pipeline(createReadStream(file, { start, end }), response);
+      } catch (error) {
+        if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') console.error(error);
+      }
+    }
+    return true;
+  }
+  return { handles: (path) => path === '/' || assets.has(path), send };
+}

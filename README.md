@@ -96,3 +96,18 @@ Consulte a [análise e os resultados](evidencias/analise-desempenho.md), o [log 
 ## Demonstração
 
 `npm run demo` percorre catálogo, disponibilidade, criação, conflito, consulta e cancelamento em um servidor local. O [registro da demonstração](evidencias/api.txt) contém as respostas HTTP usadas no vídeo.
+
+## Site demonstrativo e Arsenal
+
+O servidor oferece o site em `/` e a API nas rotas da tabela acima. O site cria reservas fictícias, testa a disponibilidade, permite cancelar e carrega as evidências reais do trabalho. Os arquivos de vídeo, enunciado, slides e ZIP ficam na pasta imediatamente acima deste repositório.
+
+| Campo de cadastro no Arsenal | Valor |
+|---|---|
+| Nome | AgendaFácil |
+| Rota | `/agenda-facil` |
+| Pasta de trabalho | Caminho absoluto desta pasta `AgendaFacil` |
+| Comando | `npm run start:arsenal` |
+| Porta | `4122` |
+| Visível no hub | Sim |
+
+O comando de demonstração para o Arsenal usa a rota `/agenda-facil`, a porta 4122 e o banco dedicado `data/arsenal-demo.sqlite`. Nesse modo, os dados do cliente são fixados no servidor e as reservas publicadas no site têm caráter demonstrativo.

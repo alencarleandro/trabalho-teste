@@ -74,7 +74,10 @@ function presentAppointment(row) {
   };
 }
 
-export function createApi({ dbPath, now = Date.now, checkpoint = () => {}, onError = console.error }) {
+export function createApi({
+  dbPath, now = Date.now, checkpoint = () => {},
+  onError = console.error, publicPrefix = '', demoMode = false, serveSite
+}) {
   const { db, statements } = openStore(dbPath);
 
   function getAppointment(id) {
@@ -94,6 +97,10 @@ export function createApi({ dbPath, now = Date.now, checkpoint = () => {}, onErr
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost');
+      if (publicPrefix && (url.pathname === publicPrefix || url.pathname.startsWith(publicPrefix + '/'))) {
+        url.pathname = url.pathname.slice(publicPrefix.length) || '/';
+      }
+      if (serveSite?.handles(url.pathname) && await serveSite.send(request, response, url.pathname)) return;
       const route = `${request.method} ${url.pathname}`;
       switch (route) {
         case 'GET /services':
@@ -111,15 +118,15 @@ export function createApi({ dbPath, now = Date.now, checkpoint = () => {}, onErr
         }
         case 'POST /appointments': {
           const data = await readJson(request);
-          const name = customerField(data.customerName, 'customerName');
-          const contact = customerField(data.customerContact, 'customerContact');
+          const name = demoMode ? 'Cliente de demonstração' : customerField(data.customerName, 'customerName');
+          const contact = demoMode ? 'demo@example.test' : customerField(data.customerContact, 'customerContact');
           const created = transaction(db, () => {
             const slot = interval(data.serviceId, data.startsAt);
             if (!slot.available) throw new RequestError(409, 'SLOT_CONFLICT', 'Horário indisponível.');
             const result = statements.insert.run(name, contact, data.serviceId, slot.startsAt, slot.endsAt);
             return getAppointment(result.lastInsertRowid);
           });
-          response.setHeader('location', `/appointments/${created.id}`);
+          response.setHeader('location', `${publicPrefix}/appointments/${created.id}`);
           return send(response, 201, presentAppointment(created));
         }
       }
