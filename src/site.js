@@ -23,7 +23,7 @@ export function createSite(prefix) {
   async function send(request, response, path) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return false;
     if (path === '/') {
-      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
       response.end(request.method === 'HEAD' ? undefined : index);
       return true;
     }
@@ -42,6 +42,7 @@ export function createSite(prefix) {
     }
 
     const headers = { 'content-type': type, 'accept-ranges': 'bytes' };
+    if (path.endsWith('.js') || path.endsWith('.css')) headers['cache-control'] = 'no-cache';
     let start = 0;
     let end = size - 1;
     let status = 200;

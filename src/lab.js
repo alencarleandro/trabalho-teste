@@ -45,8 +45,9 @@ export function createLab() {
     if (request.headers['x-agendafacil-lab'] !== '1') {
       return json(response, 400, { message: 'Abra o laboratório para iniciar a execução.' });
     }
-    if (active) return json(response, 409, { message: 'Já há uma execução em andamento. Aguarde e tente de novo.' });
-    if (Date.now() < nextRun) return json(response, 429, { message: 'Aguarde alguns segundos antes de repetir.' });
+    if (active) return json(response, 409, { message: 'Há um teste em execução.', retryAfterMs: 650 });
+    const delay = nextRun - Date.now();
+    if (delay > 0) return json(response, 429, { message: 'Aguardando o próximo teste.', retryAfterMs: delay });
 
     const job = {
       id: randomUUID(), profile: key, status: 'running', output: '',
@@ -78,7 +79,7 @@ export function createLab() {
     child.once('close', (code) => {
       clearTimeout(timeout);
       active = null;
-      nextRun = Date.now() + 2500;
+      nextRun = Date.now() + (key === 'carga' ? 2500 : 350);
       job.exitCode = code;
       job.finishedAt = new Date().toISOString();
       const metrics = output.split('\n').find(line => line.startsWith('LAB_METRICS '));

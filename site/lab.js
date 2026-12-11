@@ -1,45 +1,49 @@
-import './ui.js';
-import './guided-ui.js';
-
 const byId = id => document.getElementById(id);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-const buttons = [...document.querySelectorAll('[data-profile] button, [data-run]')];
-const available = new Set();
-const runner = button => byId(button.getAttribute('aria-controls')) ?? button.closest('[data-profile]');
-const profile = button => button.dataset.run ?? runner(button).dataset.profile;
 async function query(path, options) {
   const response = await fetch(new URL('lab/execucoes' + path, document.baseURI), options);
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message);
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    const error = new Error(data?.message ?? 'O executor está indisponível. Tente novamente.');
+    error.retryAfterMs = data?.retryAfterMs;
+    throw error;
+  }
   return data;
 }
-function lock(value) {
-  for (const button of buttons) button.disabled = value || !available.has(profile(button));
+
+async function start(profile, status) {
+  const deadline = Date.now() + 35_000;
+  for (;;) {
+    try {
+      return await query('/' + profile, { method: 'POST', headers: { 'x-agendafacil-lab': '1' } });
+    } catch (error) {
+      if (!error.retryAfterMs || Date.now() >= deadline) throw error;
+      status.textContent = 'Na fila. Aguardando o executor…';
+      await wait(error.retryAfterMs + 50);
+    }
+  }
 }
-async function execute(button) {
-  lock(true);
-  const panel = runner(button);
+async function execute(panel, button) {
+  button.disabled = true;
   const status = panel.querySelector('[role=status]');
   const log = panel.querySelector('pre');
-  const row = button.closest('tr');
-  const rowStatus = row?.querySelector('[role=status]');
-  const title = row?.querySelector('th').textContent;
-  function announce(message) {
-    status.textContent = title ? title + ' · ' + message : message;
-    if (rowStatus) rowStatus.textContent = message;
-  }
-  announce('Iniciando…');
+  const detail = log.closest('details');
+  if (detail) detail.hidden = false;
+  status.textContent = 'Iniciando…';
+  status.dataset.state = 'running';
   log.textContent = 'Aguardando a primeira resposta…';
   try {
-    let job = await query('/' + profile(button), {method:'POST', headers:{'x-agendafacil-lab':'1'}});
+    let job = await start(panel.dataset.profile, status);
     while (job.status === 'running') {
-      announce('Em execução');
+      status.textContent = 'Em execução…';
       log.textContent = job.output || 'Aguardando a primeira resposta…';
       await wait(450);
       job = await query('/' + job.id);
     }
     log.textContent = job.output;
-    announce(job.status === 'completed' ? 'Execução concluída' : 'Execução falhou');
+    status.dataset.state = job.status;
+    status.textContent = job.status === 'completed' ? 'Execução concluída' : 'Execução falhou';
+    if (detail) detail.open = true;
     if (job.metrics) {
       const rows = byId('live-rows');
       rows.replaceChildren();
@@ -59,19 +63,18 @@ async function execute(button) {
       link.href = URL.createObjectURL(new Blob([JSON.stringify(job.metrics,null,2)],{type:'application/json'}));
       link.hidden = false;
     }
-  } catch (error) { announce(error.message); }
-  finally { await wait(2600); lock(false); }
+  } catch (error) {
+    status.dataset.state = 'failed';
+    status.textContent = error.message;
+    if (detail) detail.hidden = true;
+  } finally {
+    button.disabled = false;
+  }
 }
-query('').then(({profiles}) => {
-  for (const name of profiles) available.add(name);
-  for (const button of buttons) {
-    if (!available.has(profile(button))) continue;
-    runner(button).querySelector('[role=status]').textContent = 'Pronto para executar';
-    button.onclick = () => execute(button);
-  }
-  lock(false);
-}).catch(() => {
-  for (const panel of new Set(buttons.map(runner))) {
-    panel.querySelector('[role=status]').textContent = 'Executor indisponível. Consulte as evidências da entrega.';
-  }
-});
+
+for (const panel of document.querySelectorAll('[data-profile]')) {
+  const button = panel.querySelector('button');
+  button.addEventListener('click', () => execute(panel, button));
+  button.disabled = false;
+  if (!panel.matches('.bdd-case')) panel.querySelector('[role=status]').textContent = 'Pronto para executar';
+}

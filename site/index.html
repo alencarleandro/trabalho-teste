@@ -6,8 +6,10 @@
   <meta name="theme-color" content="#12342c">
   <base href="%%BASE%%">
   <title>Laboratório AgendaFácil</title>
-  <link rel="stylesheet" href="ui.css">
-  <script type="module" src="lab-ui.js"></script>
+  <link rel="stylesheet" href="ui.css?v=2">
+  <script type="module" src="ui.js"></script>
+  <script type="module" src="guided-ui.js"></script>
+  <script type="module" src="lab-ui.js?v=2"></script>
 </head>
 <body>
   <header class="masthead">
@@ -67,23 +69,50 @@
             <a href="materiais/agendamentos.feature">Abrir especificação Gherkin</a>
           </div>
         </div>
-        <div class="panel evidence">
-          <h3>Comportamentos cobertos</h3>
-          <div class="table-scroll"><table class="scenario-table">
-            <thead><tr><th scope="col">Cenário</th><th scope="col">Resultado verificado</th><th scope="col">Execução</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">Reserva válida</th><td>HTTP 201 e mesma reserva após reiniciar a API.</td><td><button type="button" class="button outline" data-run="bdd-1" aria-label="Executar cenário de reserva válida" aria-controls="bdd-output" disabled>Executar</button><span class="row-result" role="status"></span></td></tr>
-              <tr><th scope="row">Data passada</th><td>HTTP 422 e nenhuma reserva gravada.</td><td><button type="button" class="button outline" data-run="bdd-2" aria-label="Executar cenário de data passada" aria-controls="bdd-output" disabled>Executar</button><span class="row-result" role="status"></span></td></tr>
-              <tr><th scope="row">Horários sobrepostos</th><td>HTTP 409, intervalo ocupado e só a primeira reserva gravada.</td><td><button type="button" class="button outline" data-run="bdd-3" aria-label="Executar cenário de horários sobrepostos" aria-controls="bdd-output" disabled>Executar</button><span class="row-result" role="status"></span></td></tr>
-              <tr><th scope="row">Cancelamento</th><td>HTTP 200, status cancelado e nova reserva aceita no horário liberado.</td><td><button type="button" class="button outline" data-run="bdd-4" aria-label="Executar cenário de cancelamento" aria-controls="bdd-output" disabled>Executar</button><span class="row-result" role="status"></span></td></tr>
-              <tr><th scope="row">Horários adjacentes</th><td>HTTP 201 quando a nova reserva começa no fim da anterior.</td><td><button type="button" class="button outline" data-run="bdd-5" aria-label="Executar cenário de horários adjacentes" aria-controls="bdd-output" disabled>Executar</button><span class="row-result" role="status"></span></td></tr>
-            </tbody>
-          </table></div>
-        </div>
-        <div class="runner evidence" id="bdd-output">
-          <div class="runner-head"><h3>Saída do cenário selecionado</h3><a href="materiais/bdd.txt">Evidência da entrega</a></div>
-          <pre tabindex="0">Selecione um cenário na tabela acima.</pre>
-          <p role="status">Verificando o executor…</p>
+        <div class="bdd-executions evidence">
+          <div class="bdd-execution-head"><h3>Execução dos cenários</h3><a href="materiais/bdd.txt">Evidência da entrega</a></div>
+          <ul class="bdd-cases">
+            <li class="panel bdd-case" data-profile="bdd-1">
+              <div class="bdd-case-main">
+                <div><h4>Reserva válida</h4><p>HTTP 201 e mesma reserva após reiniciar a API.</p></div>
+                <button type="button" class="button outline" aria-label="Executar cenário de reserva válida" aria-controls="bdd-log-1">Executar</button>
+              </div>
+              <p class="bdd-status" role="status"></p>
+              <details class="bdd-output" id="bdd-log-1" hidden><summary>Saída do teste</summary><pre tabindex="0"></pre></details>
+            </li>
+            <li class="panel bdd-case" data-profile="bdd-2">
+              <div class="bdd-case-main">
+                <div><h4>Data passada</h4><p>HTTP 422 e nenhuma reserva gravada.</p></div>
+                <button type="button" class="button outline" aria-label="Executar cenário de data passada" aria-controls="bdd-log-2">Executar</button>
+              </div>
+              <p class="bdd-status" role="status"></p>
+              <details class="bdd-output" id="bdd-log-2" hidden><summary>Saída do teste</summary><pre tabindex="0"></pre></details>
+            </li>
+            <li class="panel bdd-case" data-profile="bdd-3">
+              <div class="bdd-case-main">
+                <div><h4>Horários sobrepostos</h4><p>HTTP 409, intervalo ocupado e só a primeira reserva gravada.</p></div>
+                <button type="button" class="button outline" aria-label="Executar cenário de horários sobrepostos" aria-controls="bdd-log-3">Executar</button>
+              </div>
+              <p class="bdd-status" role="status"></p>
+              <details class="bdd-output" id="bdd-log-3" hidden><summary>Saída do teste</summary><pre tabindex="0"></pre></details>
+            </li>
+            <li class="panel bdd-case" data-profile="bdd-4">
+              <div class="bdd-case-main">
+                <div><h4>Cancelamento</h4><p>HTTP 200, status cancelado e nova reserva aceita no horário liberado.</p></div>
+                <button type="button" class="button outline" aria-label="Executar cenário de cancelamento" aria-controls="bdd-log-4">Executar</button>
+              </div>
+              <p class="bdd-status" role="status"></p>
+              <details class="bdd-output" id="bdd-log-4" hidden><summary>Saída do teste</summary><pre tabindex="0"></pre></details>
+            </li>
+            <li class="panel bdd-case" data-profile="bdd-5">
+              <div class="bdd-case-main">
+                <div><h4>Horários adjacentes</h4><p>HTTP 201 quando a nova reserva começa no fim da anterior.</p></div>
+                <button type="button" class="button outline" aria-label="Executar cenário de horários adjacentes" aria-controls="bdd-log-5">Executar</button>
+              </div>
+              <p class="bdd-status" role="status"></p>
+              <details class="bdd-output" id="bdd-log-5" hidden><summary>Saída do teste</summary><pre tabindex="0"></pre></details>
+            </li>
+          </ul>
         </div>
       </div>
     </section>
