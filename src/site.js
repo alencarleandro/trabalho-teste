@@ -11,7 +11,7 @@ const assets = new Map([
   ['/materiais/desempenho.json', ['../evidencias/desempenho.json', 'application/json; charset=utf-8']],
   ['/materiais/analise.md', ['../evidencias/analise-desempenho.md', 'text/plain; charset=utf-8']],
   ['/materiais/enunciado.pdf', ['../../Trabalho_Final_Teste_de_Software.pdf', 'application/pdf']],
-  ['/materiais/apresentacao.pptx', ['../../AgendaFacil_Apresentacao.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation']],
+  ['/materiais/apresentacao.pptx', ['../../Apresentacao/AgendaFacil_Apresentacao.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation']],
   ['/materiais/demo.mp4', ['../../AgendaFacil_Demonstracao.mp4', 'video/mp4']],
   ['/materiais/codigo.zip', ['../../AgendaFacil_Codigo.zip', 'application/zip']]
 ]);

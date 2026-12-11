@@ -99,7 +99,7 @@ Consulte a [análise e os resultados](evidencias/analise-desempenho.md), o [log 
 
 ## Site demonstrativo e Arsenal
 
-O servidor oferece o site em `/` e a API nas rotas da tabela acima. O site cria reservas fictícias, testa a disponibilidade, permite cancelar e carrega as evidências reais do trabalho. Os arquivos de vídeo, enunciado, slides e ZIP ficam na pasta imediatamente acima deste repositório.
+O servidor oferece o site em `/` e a API nas rotas da tabela acima. O site cria reservas fictícias, testa a disponibilidade, permite cancelar e carrega as evidências reais do trabalho. O vídeo, o enunciado e o ZIP ficam na pasta imediatamente acima deste repositório, com o PowerPoint na subpasta `Apresentacao`.
 
 | Campo de cadastro no Arsenal | Valor |
 |---|---|
