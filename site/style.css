@@ -195,6 +195,9 @@ footer span{color:var(--soft);font-size:.84rem;font-weight:500}
 .bdd-status[data-state=failed] { color: #882923; }
 .bdd-output { margin-top: 12px; }
 .bdd-output summary { cursor: pointer; font-weight: 650; }
+.bdd-practice { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.bdd-practice summary { cursor: pointer; font-weight: 700; color: var(--green); }
+.bdd-practice > .guided { margin: 16px 0 0; }
 .bdd-output pre {
   padding: 12px 14px;
   max-height: 230px;

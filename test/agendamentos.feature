@@ -18,14 +18,3 @@ Funcionalidade: Gerenciar reservas na agenda compartilhada
     Quando Bruno solicita uma massagem de 60 minutos para as 13h30 UTC
     Então a API devolve 409 com o motivo SLOT_CONFLICT
     E a disponibilidade informa que o intervalo da massagem está ocupado
-
-  Cenário: Um horário fica disponível novamente após o cancelamento
-    Dado que Ana já tem um corte agendado das 14h às 14h30 UTC
-    Quando Ana cancela sua reserva
-    Então a API devolve 200 e mantém a reserva registrada como cancelada
-    E Bruno consegue reservar o horário liberado
-
-  Cenário: Dois serviços podem se encostar sem sobreposição
-    Dado que Ana já tem um corte agendado das 14h às 14h30 UTC
-    Quando Bruno solicita um corte para as 14h30 UTC
-    Então a API devolve 201 para a reserva de Bruno

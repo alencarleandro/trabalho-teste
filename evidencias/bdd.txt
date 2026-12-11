@@ -2,35 +2,26 @@
 > agenda-facil@1.0.0 test:bdd
 > node --test --test-reporter=spec test/bdd.test.js
 
-✔ Uma reserva confirmada pode ser recuperada após reiniciar a API (148.0271ms)
+✔ Uma reserva confirmada pode ser recuperada após reiniciar a API (144.8534ms)
 ℹ Dado que o catálogo oferece um corte de 30 minutos
 ℹ Quando Ana reserva esse serviço para 10 de junho às 14h UTC
 ℹ Então a API devolve 201 e identifica a reserva confirmada
 ℹ E a mesma reserva aparece na consulta após reiniciar a API
-✔ Uma reserva com data passada é recusada sem gravar dados (94.0436ms)
+✔ Uma reserva com data passada é recusada sem gravar dados (89.1733ms)
 ℹ Dado que a agenda está vazia
 ℹ Quando Ana solicita o corte para um horário passado
 ℹ Então a API devolve 422 com o motivo START_IN_PAST
 ℹ E a agenda permanece vazia
-✔ Uma massagem é recusada se começar antes e invadir uma reserva ativa (95.1938ms)
+✔ Uma massagem é recusada se começar antes e invadir uma reserva ativa (90.3011ms)
 ℹ Dado que Ana já tem um corte agendado das 14h às 14h30 UTC
 ℹ Quando Bruno solicita uma massagem de 60 minutos para as 13h30 UTC
 ℹ Então a API devolve 409 com o motivo SLOT_CONFLICT
 ℹ E a disponibilidade informa que o intervalo da massagem está ocupado
-✔ Um horário fica disponível novamente após o cancelamento (108.3404ms)
-ℹ Dado que Ana já tem um corte agendado das 14h às 14h30 UTC
-ℹ Quando Ana cancela sua reserva
-ℹ Então a API devolve 200 e mantém a reserva registrada como cancelada
-ℹ E Bruno consegue reservar o horário liberado
-✔ Dois serviços podem se encostar sem sobreposição (122.8249ms)
-ℹ Dado que Ana já tem um corte agendado das 14h às 14h30 UTC
-ℹ Quando Bruno solicita um corte para as 14h30 UTC
-ℹ Então a API devolve 201 para a reserva de Bruno
-ℹ tests 5
+ℹ tests 3
 ℹ suites 0
-ℹ pass 5
+ℹ pass 3
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 655.9763
+ℹ duration_ms 404.8031

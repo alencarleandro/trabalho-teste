@@ -60,17 +60,9 @@
     </section>
     <section id="bdd" class="results block">
       <div class="wrap">
-        <div class="section-head"><div><p class="eyebrow">DESAFIO 1</p><h2>BDD</h2></div><p>Cinco cenários Gherkin exercitam a API por HTTP em um banco de teste.</p></div>
-        <div class="guided" data-guided="bdd"></div>
-        <div>
-          <div>
-            <h3>Sobreposição de horários</h3>
-            <dl class="scenario"><dt>Dado</dt><dd>Um corte está reservado das 14h às 14h30.</dd><dt>Quando</dt><dd>Outra pessoa pede uma massagem de 60 minutos às 13h30.</dd><dt>Então</dt><dd>A API responde 409 e o intervalo continua indisponível.</dd></dl>
-            <a href="materiais/agendamentos.feature">Abrir especificação Gherkin</a>
-          </div>
-        </div>
+        <div class="section-head"><div><p class="eyebrow">DESAFIO 1</p><h2>BDD</h2></div><p>Três cenários Gherkin cobrem sucesso, falha de validação e regra de negócio.</p></div>
         <div class="bdd-executions evidence">
-          <div class="bdd-execution-head"><h3>Execução dos cenários</h3><a href="materiais/bdd.txt">Evidência da entrega</a></div>
+          <div class="bdd-execution-head"><h3>Cenários e práticas</h3><div class="actions"><a href="materiais/agendamentos.feature">Especificação Gherkin</a><a href="materiais/bdd.txt">Evidência da execução</a></div></div>
           <ul class="bdd-cases">
             <li class="panel bdd-case" data-profile="bdd-1">
               <div class="bdd-case-main">
@@ -79,6 +71,7 @@
               </div>
               <p class="bdd-status" role="status"></p>
               <details class="bdd-output" id="bdd-log-1" hidden><summary>Saída do teste</summary><pre tabindex="0"></pre></details>
+              <details class="bdd-practice"><summary>Praticar reserva válida</summary><div class="guided" data-guided="bdd-valida"></div></details>
             </li>
             <li class="panel bdd-case" data-profile="bdd-2">
               <div class="bdd-case-main">
@@ -87,6 +80,7 @@
               </div>
               <p class="bdd-status" role="status"></p>
               <details class="bdd-output" id="bdd-log-2" hidden><summary>Saída do teste</summary><pre tabindex="0"></pre></details>
+              <details class="bdd-practice"><summary>Praticar data passada</summary><div class="guided" data-guided="bdd-passada"></div></details>
             </li>
             <li class="panel bdd-case" data-profile="bdd-3">
               <div class="bdd-case-main">
@@ -95,22 +89,7 @@
               </div>
               <p class="bdd-status" role="status"></p>
               <details class="bdd-output" id="bdd-log-3" hidden><summary>Saída do teste</summary><pre tabindex="0"></pre></details>
-            </li>
-            <li class="panel bdd-case" data-profile="bdd-4">
-              <div class="bdd-case-main">
-                <div><h4>Cancelamento</h4><p>HTTP 200, status cancelado e nova reserva aceita no horário liberado.</p></div>
-                <button type="button" class="button outline" aria-label="Executar cenário de cancelamento" aria-controls="bdd-log-4">Executar</button>
-              </div>
-              <p class="bdd-status" role="status"></p>
-              <details class="bdd-output" id="bdd-log-4" hidden><summary>Saída do teste</summary><pre tabindex="0"></pre></details>
-            </li>
-            <li class="panel bdd-case" data-profile="bdd-5">
-              <div class="bdd-case-main">
-                <div><h4>Horários adjacentes</h4><p>HTTP 201 quando a nova reserva começa no fim da anterior.</p></div>
-                <button type="button" class="button outline" aria-label="Executar cenário de horários adjacentes" aria-controls="bdd-log-5">Executar</button>
-              </div>
-              <p class="bdd-status" role="status"></p>
-              <details class="bdd-output" id="bdd-log-5" hidden><summary>Saída do teste</summary><pre tabindex="0"></pre></details>
+              <details class="bdd-practice" open><summary>Praticar sobreposição</summary><div class="guided" data-guided="bdd"></div></details>
             </li>
           </ul>
         </div>

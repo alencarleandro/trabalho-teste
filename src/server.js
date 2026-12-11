@@ -29,7 +29,7 @@ server.listen(port, host, () => console.log(`AgendaFácil em http://${host}:${se
 for (const signal of ['SIGINT', 'SIGTERM', 'disconnect']) {
   process.once(signal, () => {
     lab?.stop();
-    guided?.stop();
+    guided?.stop().catch(console.error);
     server.close();
   });
 }

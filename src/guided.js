@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { createApi } from './api.js';
 
 const cut = {
@@ -10,10 +14,20 @@ const massage = {
   customerName: 'Bruno Lima', customerContact: 'bruno@example.test',
   serviceId: 2, startsAt: '2030-06-10T13:30:00Z'
 };
+const past = { ...cut, startsAt: '2030-05-31T14:00:00Z' };
+const clock = '2030-06-01T12:00:00Z';
 const availability = ({ serviceId, startsAt }) =>
   '/appointments/availability?' + new URLSearchParams({ serviceId, startsAt });
 
 const scenarios = {
+  'bdd-valida': [
+    { label: 'Criar a reserva de Ana', method: 'POST', path: '/appointments', payload: cut, expected: 201, check: b => b.status === 'confirmed' },
+    { label: 'Reiniciar a API de teste e consultar', method: 'GET', path: '/appointments/:id', restart: true, expected: 200, check: (b, session) => isDeepStrictEqual(b, session.results[0].body) }
+  ],
+  'bdd-passada': [
+    { label: 'Tentar reservar na data passada', method: 'POST', path: '/appointments', payload: past, expected: 422, check: b => b.error === 'START_IN_PAST' },
+    { label: 'Consultar a agenda vazia', method: 'GET', path: '/appointments', expected: 200, check: b => Array.isArray(b) && b.length === 0 }
+  ],
   bdd: [
     { label: 'Criar a reserva de Ana', method: 'POST', path: '/appointments', payload: cut, expected: 201, check: b => b.status === 'confirmed' },
     { label: 'Tentar agendar a massagem', method: 'POST', path: '/appointments', payload: massage, expected: 409, check: b => b.error === 'SLOT_CONFLICT' },
@@ -40,27 +54,36 @@ function json(response, status, data) {
 export function createGuidedLab() {
   const sessions = new Map();
 
-  function close(id) {
+  async function stopServer(session) {
+    if (!session.serverClosed && session.server?.listening) {
+      session.serverClosed = once(session.server, 'close');
+      session.server.close();
+    }
+    await session.serverClosed;
+  }
+
+  async function dispose(session) {
+    await stopServer(session);
+    const directory = session.directory;
+    if (!directory) return;
+    session.directory = undefined;
+    await rm(directory, { recursive: true, force: true });
+  }
+
+  async function close(id) {
     const session = sessions.get(id);
     if (!session) return;
     clearTimeout(session.expiry);
-    if (session.server.listening) session.server.close();
     sessions.delete(id);
+    session.closed = true;
+    await dispose(session);
   }
 
-  async function start(response, scenario) {
-    if ([...sessions.values()].filter(session => !session.finished).length >= 16) {
-      return json(response, 429, { message: 'Aguarde ou reinicie uma prática já aberta.' });
-    }
-    if (sessions.size >= 64) {
-      const completed = [...sessions].find(([, session]) => session.finished);
-      if (completed) close(completed[0]);
-    }
-    const id = randomUUID();
-    const session = { scenario, results: [], appointmentId: null, injecting: false, busy: false };
+  async function launch(session) {
+    if (session.closed) throw new Error('A sessão de teste foi encerrada.');
     const { server, db } = createApi({
-      dbPath: ':memory:',
-      now: () => Date.parse('2030-06-01T12:00:00Z'),
+      dbPath: session.dbPath,
+      now: () => Date.parse(clock),
       checkpoint(_stage, id) {
         if (!session.injecting) return;
         session.intermediate = db.prepare('SELECT status FROM appointments WHERE id = ?').get(id)?.status;
@@ -69,15 +92,40 @@ export function createGuidedLab() {
       onError(error) { if (!session.injecting) console.error(error); }
     });
     session.server = server;
-    session.expiry = setTimeout(() => close(id), expiresIn).unref();
+    session.serverClosed = undefined;
+    const listening = once(server, 'listening');
+    server.listen(0, '127.0.0.1');
+    try {
+      await listening;
+    } catch (error) {
+      db.close();
+      throw error;
+    }
+    session.origin = 'http://127.0.0.1:' + server.address().port;
+  }
+
+  async function start(response, scenario) {
+    if ([...sessions.values()].filter(session => !session.finished).length >= 16) {
+      return json(response, 429, { message: 'Aguarde ou reinicie uma prática já aberta.' });
+    }
+    if (sessions.size >= 64) {
+      const completed = [...sessions].find(([, session]) => session.finished);
+      if (completed) await close(completed[0]);
+    }
+    const id = randomUUID();
+    const session = { scenario, results: [], appointmentId: null, injecting: false, busy: false, dbPath: ':memory:' };
+    session.expiry = setTimeout(() => close(id).catch(console.error), expiresIn).unref();
     sessions.set(id, session);
     try {
-      server.listen(0, '127.0.0.1');
-      await once(server, 'listening');
-      session.origin = 'http://127.0.0.1:' + server.address().port;
+      if (scenario === 'bdd-valida') {
+        session.directory = await mkdtemp(join(tmpdir(), 'agenda-pratica-'));
+        session.dbPath = join(session.directory, 'agenda.sqlite');
+      }
+      await launch(session);
       return json(response, 201, { id, steps: scenarios[scenario].map(step => step.label) });
     } catch (error) {
-      close(id);
+      if (sessions.has(id)) await close(id);
+      else await dispose(session);
       throw error;
     }
   }
@@ -93,6 +141,10 @@ export function createGuidedLab() {
     session.injecting = step.inject === true;
     session.intermediate = undefined;
     try {
+      if (step.restart) {
+        await stopServer(session);
+        await launch(session);
+      }
       const route = step.path.replace(':id', session.appointmentId);
       const raw = await fetch(session.origin + route, {
         method: step.method,
@@ -109,24 +161,25 @@ export function createGuidedLab() {
       const result = {
         method: step.method, path: route, payload: step.payload, status: raw.status,
         expected: step.expected, body, appointments, injected: session.injecting,
+        restarted: step.restart === true,
         change: session.injecting ? {
           before: session.results.at(-1)?.appointments[0]?.status,
           intermediate: session.intermediate,
           after: appointments.find(item => item.id === session.appointmentId)?.status
         } : undefined,
-        passed: raw.status === step.expected && step.check(body)
+        passed: raw.status === step.expected && step.check(body, session)
       };
-      if (position === 0 && result.passed) session.appointmentId = body.id;
+      if (position === 0 && result.passed && raw.status === 201) session.appointmentId = body.id;
       session.results.push(result);
       if (!result.passed || position + 1 === scenarios[session.scenario].length) {
         session.finished = true;
-        session.server.close();
+        await dispose(session);
       }
       return json(response, 200, result);
     } catch (error) {
       console.error(error);
       session.finished = true;
-      if (session.server.listening) session.server.close();
+      await dispose(session).catch(console.error);
       return json(response, 503, { message: 'A resposta da API ficou indisponível. Reinicie o roteiro.' });
     } finally {
       session.busy = false;
@@ -141,12 +194,13 @@ export function createGuidedLab() {
       if (request.headers['x-agendafacil-lab'] !== '1') {
         return json(response, 400, { message: 'Abra a prática no laboratório.' });
       }
-      const match = /^\/lab\/guiado\/(bdd|falhas|[a-f0-9-]{36})(?:\/(\d))?$/.exec(path);
+      const match = /^\/lab\/guiado\/(bdd(?:-valida|-passada)?|falhas|[a-f0-9-]{36})(?:\/(\d))?$/.exec(path);
       if (!match) return json(response, 404, { message: 'Roteiro não encontrado.' });
       const [, key, index] = match;
       if (request.method === 'GET' && index === undefined && Object.hasOwn(scenarios, key)) {
         return json(response, 200, {
-          draft: cut,
+          draft: key === 'bdd-passada' ? past : cut,
+          clock,
           alternative: key === 'bdd' ? massage : null,
           steps: scenarios[key].map(step => step.label)
         });
@@ -163,11 +217,11 @@ export function createGuidedLab() {
         return advance(response, session, Number(index));
       }
       if (request.method === 'DELETE' && index === undefined && !session.busy) {
-        close(key);
+        await close(key);
         return json(response, 200, { closed: true });
       }
       return json(response, 409, { message: 'Aguarde a etapa atual antes de reiniciar.' });
     },
-    stop() { for (const id of sessions.keys()) close(id); }
+    stop() { return Promise.all([...sessions.keys()].map(close)); }
   };
 }

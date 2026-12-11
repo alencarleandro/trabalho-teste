@@ -60,15 +60,13 @@ Invoke-RestMethod "$base/appointments/availability?serviceId=1&startsAt=$inicio"
 
 ### Desafio 1 · BDD
 
-O arquivo [agendamentos.feature](test/agendamentos.feature) especifica cinco cenários em Gherkin em português. [bdd.test.js](test/bdd.test.js) associa cada frase a uma chamada HTTP ou asserção e executa a especificação com `node:test`. No laboratório, cada cenário tem seu próprio botão e exibe a saída da execução individual.
+O arquivo [agendamentos.feature](test/agendamentos.feature) especifica três cenários em Gherkin em português. [bdd.test.js](test/bdd.test.js) associa cada frase a uma chamada HTTP ou asserção e executa a especificação com `node:test`. Cada cenário oferece uma prática com os dados predefinidos e um botão de execução automatizada individual.
 
 | Cenário | Comportamento verificado |
 |---|---|
 | Confirmar e persistir | HTTP 201, duração calculada, `Location` e mesmo estado após reinício |
 | Recusar data passada | HTTP 422 e banco sem agendamentos |
 | Recusar sobreposição parcial | HTTP 409 entre dois serviços de duração diferente e horário indisponível |
-| Cancelar e liberar | Estado cancelado consultável e novo agendamento no horário liberado |
-| Aceitar horários adjacentes | HTTP 201 quando a nova reserva começa no fim da anterior |
 
 Saída da execução em [evidencias/bdd.txt](evidencias/bdd.txt).
 
@@ -114,7 +112,7 @@ O comando de demonstração para o Arsenal usa a rota `/agenda-facil`, a porta 4
 
 ## Testes no laboratório
 
-Use as demonstrações guiadas das estações BDD e injeção de falhas antes dos executores automáticos. No BDD, crie o corte da Ana e tente agendar a massagem do Bruno com os horários predefinidos. Em falhas, crie a reserva, cancele com FI02 ativa, consulte o estado e tente novamente. Cada etapa envia uma chamada HTTP real e permite abrir seu corpo. As práticas usam bancos SQLite temporários próprios e podem ser reiniciadas durante a apresentação.
+As práticas BDD cobrem uma reserva válida que persiste após reiniciar a API de teste, uma tentativa com data passada e dois serviços com horários sobrepostos. Em injeção de falhas, a prática da FI02 permite consultar o estado após a falha e repetir a operação. Cada etapa envia uma chamada HTTP real. As práticas usam bancos SQLite temporários próprios.
 
 Abra a página inicial com `npm start` e siga a navegação de 01 a 05. Na primeira estação, escolha um serviço e um horário futuro, reserve duas vezes e compare o HTTP 201 com o 409. Cancele a reserva e consulte a disponibilidade para mostrar a liberação do horário.
 
