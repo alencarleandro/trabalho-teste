@@ -26,7 +26,7 @@ const { server } = createApi({
 const host = process.env.HOST ?? '127.0.0.1';
 const port = Number(process.env.PORT ?? 3000);
 server.listen(port, host, () => console.log(`AgendaFácil em http://${host}:${server.address().port}`));
-for (const signal of ['SIGINT', 'SIGTERM']) {
+for (const signal of ['SIGINT', 'SIGTERM', 'disconnect']) {
   process.once(signal, () => {
     lab?.stop();
     guided?.stop();

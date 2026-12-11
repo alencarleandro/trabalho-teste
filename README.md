@@ -4,7 +4,7 @@ API REST para agendar serviços em uma agenda compartilhada. Projeto de Teste de
 
 ## Como executar
 
-Instale o **Node.js 24 ou superior** com npm. O projeto usa o servidor HTTP, o driver SQLite e o executor de testes do Node.js. Os comandos abaixo funcionam na pasta deste repositório e dispensam a instalação de dependências adicionais.
+Instale o **Node.js 24 ou superior** com npm. O projeto usa o servidor HTTP, o driver SQLite e o executor de testes do Node.js. Para executar as medições de desempenho, instale também o **Grafana k6**.
 
 ```text
 npm start
@@ -87,11 +87,11 @@ Saída da execução em [evidencias/fault-injection.txt](evidencias/fault-inject
 
 ### Desafio 3 · Desempenho
 
-O [script de carga](performance/run.js) executa `GET /services` por 60 segundos com 10 usuários virtuais e mais 60 segundos com 30. Cada usuário inicia uma nova requisição após concluir a anterior, com keep-alive. Cada cenário tem aquecimento idêntico de 5 segundos com 10 usuários. API e gerador usam processos separados na mesma máquina, via loopback e com o mesmo catálogo.
+O [cenário Grafana k6](performance/catalog.k6.js) usa o executor `constant-vus` para medir `GET /services` por 60 segundos com 10 usuários virtuais e outros 60 segundos com 30. O [orquestrador](performance/run.js) inicia sua própria API local e aquece o catálogo por 5 segundos com 10 usuários antes de cada medição. API e k6 usam processos separados na mesma máquina e se comunicam via loopback.
 
-O tempo de resposta vai do disparo ao consumo do corpo da resposta ou ao erro. O p95 usa o elemento de posição `ceil(0,95 × N)` na série ordenada. Entram no cálculo todas as requisições iniciadas dentro dos 60 segundos. O denominador de RPS inclui a drenagem das requisições em andamento. A taxa de erros considera respostas diferentes de HTTP 200 e falhas de transporte.
+O k6 fornece a média e o p95 de `http_req_duration`, a taxa de `http_reqs` e a fração de `http_req_failed`. A duração HTTP inclui envio, espera pela resposta e recebimento. O k6 classifica somente HTTP 200 como sucesso nessa rota. O orquestrador registra também a versão, a máquina e as condições de execução.
 
-Consulte a [análise e os resultados](evidencias/analise-desempenho.md), o [log da execução](evidencias/desempenho.txt) e os [dados em JSON](evidencias/desempenho.json).
+Instale o k6 seguindo a [documentação oficial](https://grafana.com/docs/k6/latest/set-up/install-k6/) e confirme com `k6 version`. Se o binário estiver fora do PATH, configure `K6_BIN` com o caminho completo. O comando `npm run perf` atualiza a [análise numérica em JSON](evidencias/desempenho.json), o [log](evidencias/desempenho.txt) e os resumos nativos do k6 para [10 usuários](evidencias/k6-A.json) e [30 usuários](evidencias/k6-B.json). A [análise escrita](evidencias/analise-desempenho.md) descreve a rodada versionada.
 
 ## Demonstração
 
@@ -118,6 +118,6 @@ Use as demonstrações guiadas das estações BDD e injeção de falhas antes do
 
 Abra a página inicial com `npm start` e siga a navegação de 01 a 05. Na primeira estação, escolha um serviço e um horário futuro, reserve duas vezes e compare o HTTP 201 com o 409. Cancele a reserva e consulte a disponibilidade para mostrar a liberação do horário.
 
-Os botões de BDD e injeção de falhas executam os testes do repositório em bancos temporários e mostram a saída do processo. O laboratório permite uma execução de cada vez. Na estação de desempenho, o gráfico e a tabela iniciais usam o relatório da entrega. O botão de carga inicia uma nova API temporária e mede 10 e 30 usuários por 8 segundos cada, com aquecimento de 1 segundo e pausa de 80 ms por usuário. O relatório dessa rodada pode ser baixado em JSON. O comando `npm run perf` continua executando os experimentos completos de 60 segundos.
+Os botões de BDD e injeção de falhas executam os testes do repositório em bancos temporários e mostram a saída do processo. O laboratório permite uma execução de cada vez. Na estação de desempenho, o botão do k6 inicia uma nova API temporária e mede 10 e 30 usuários por 8 segundos cada, com aquecimento de 1 segundo e pausa de 80 ms por usuário. O relatório dessa rodada pode ser baixado em JSON. O gráfico e a tabela iniciais usam os experimentos de 60 segundos versionados no repositório. Os slides e o vídeo originais documentam a medição anterior, com o gerador em Node.js.
 
 Para disponibilizar somente as evidências gravadas e a agenda, inicie o servidor com `LAB_DISABLED=1`.

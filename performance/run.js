@@ -1,138 +1,138 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
-import { Agent, get } from 'node:http';
-import { totalmem, cpus, release, tmpdir } from 'node:os';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cpus, release, tmpdir, totalmem } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { performance } from 'node:perf_hooks';
 import { createInterface } from 'node:readline';
-import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 
 const lab = process.argv.includes('--laboratorio');
-const durationMs = lab ? 8_000 : 60_000;
+const duration = lab ? 8 : 60;
+const warmup = lab ? 1 : 5;
 const pauseMs = lab ? 80 : 0;
-const endpoint = '/services';
+const installedOnWindows = process.platform === 'win32' && process.env.ProgramFiles
+  ? join(process.env.ProgramFiles, 'k6', 'k6.exe') : '';
+const k6 = process.env.K6_BIN || (installedOnWindows && existsSync(installedOnWindows) ? installedOnWindows : 'k6');
 const serverEntry = fileURLToPath(new URL('../src/server.js', import.meta.url));
+const cwd = fileURLToPath(new URL('../', import.meta.url));
 const evidence = fileURLToPath(new URL('../evidencias', import.meta.url));
 
-function request(url, agent) {
-  return new Promise((resolve) => {
-    const started = performance.now();
-    const complete = (status) => resolve({ status, ms: performance.now() - started });
-    const request = get(url, { agent }, (response) => {
-      response.on('error', () => complete('response_error'));
-      response.on('end', () => complete(response.statusCode));
-      response.resume();
+let worker;
+function execute(args, env = process.env, progress = false) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(k6, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    worker = child;
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8').on('data', data => {
+      stdout += data;
+      if (progress) process.stdout.write(data);
     });
-    request.setTimeout(3000, () => request.destroy(new Error('timeout')));
-    request.on('error', (error) => complete(error.message === 'timeout' ? 'timeout' : 'request_error'));
+    child.stderr.setEncoding('utf8').on('data', data => { stderr += data; });
+    child.once('error', error => reject(error.code === 'ENOENT'
+      ? new Error('k6 não encontrado. Instale o k6 ou configure K6_BIN com seu executável.')
+      : error));
+    child.once('close', (code) => {
+      worker = undefined;
+      if (code !== 0) reject(new Error(stderr.trim() || `k6 terminou com código ${code}.`));
+      else resolve(stdout.trim());
+    });
   });
 }
 
-async function experiment(url, users, windowMs, reportProgress = false) {
-  const agent = new Agent({ keepAlive: true, maxSockets: users });
-  const samples = [];
-  const statusCounts = {};
-  const startedAt = new Date().toISOString();
-  const began = performance.now();
-  const deadline = began + windowMs;
-  const progress = reportProgress && setInterval(() => {
-    console.log(`  ${Math.round((performance.now() - began) / 1000)}s | ${samples.length} respostas concluídas`);
-  }, lab ? 2000 : 15_000);
+async function run(origin, users, seconds, summary, showProgress = false) {
+  const env = {
+    ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^K6_/i.test(name))),
+    K6_NO_USAGE_REPORT: 'true',
+    AGENDA_ORIGIN: origin, AGENDA_VUS: String(users), AGENDA_DURATION: String(seconds),
+    AGENDA_PAUSE_MS: String(pauseMs), AGENDA_SUMMARY: summary ?? ''
+  };
+  const args = ['run', '--no-color'];
+  if (!showProgress) args.push('--quiet');
+  return execute([...args, 'performance/catalog.k6.js'], env, showProgress);
+}
 
-  async function virtualUser() {
-    while (performance.now() < deadline) {
-      const { status, ms } = await request(url, agent);
-      statusCounts[status] = (statusCounts[status] ?? 0) + 1;
-      samples.push(ms);
-      if (pauseMs && performance.now() < deadline) await delay(Math.min(pauseMs, deadline - performance.now()));
-    }
+function extract(raw) {
+  const metric = name => raw.metrics[name]?.values;
+  const requests = metric('http_reqs');
+  const latency = metric('http_req_duration');
+  const failed = metric('http_req_failed');
+  if (!requests?.count || ![requests.rate, latency?.avg, latency?.['p(95)'], failed?.rate].every(Number.isFinite)) {
+    throw new Error('O resumo do k6 não contém todas as métricas de HTTP.');
   }
-
-  try {
-    await Promise.all(Array.from({ length: users }, virtualUser));
-  } finally {
-    if (progress) clearInterval(progress);
-    agent.destroy();
-  }
-  const elapsedSeconds = (performance.now() - began) / 1000;
-  const count = samples.length;
-  const errors = count - (statusCounts[200] ?? 0);
-  samples.sort((left, right) => left - right);
   return {
-    users,
-    startedAt,
-    targetSeconds: windowMs / 1000,
-    elapsedSeconds,
-    requests: count,
-    statusCounts,
-    errors,
-    meanMs: samples.reduce((sum, ms) => sum + ms, 0) / count,
-    p95Ms: samples[Math.ceil(0.95 * count) - 1],
-    requestsPerSecond: count / elapsedSeconds,
-    errorPercent: 100 * errors / count
+    elapsedSeconds: raw.state.testRunDurationMs / 1000, requests: requests.count,
+    meanMs: latency.avg, p95Ms: latency['p(95)'],
+    requestsPerSecond: requests.rate, errorPercent: 100 * failed.rate, errors: failed.passes
   };
 }
 
 async function measure() {
-  const directory = await mkdtemp(join(tmpdir(), 'agenda-perf-'));
+  const version = await execute(['version']);
+  const directory = await mkdtemp(join(tmpdir(), 'agenda-k6-'));
   const child = spawn(process.execPath, [serverEntry], {
     env: {
       ...process.env, HOST: '127.0.0.1', PORT: '0', DB_PATH: join(directory, 'agenda.sqlite'),
       PUBLIC_PREFIX: '', LAB_DISABLED: '1'
     },
-    stdio: ['ignore', 'pipe', 'inherit']
+    stdio: ['ignore', 'pipe', 'inherit', 'ipc'], windowsHide: true
   });
-  const closed = new Promise((resolve) => child.once('close', resolve));
+  const closed = once(child, 'close');
+  const lines = createInterface({ input: child.stdout });
   const report = {
-    endpoint: `GET ${endpoint}`,
+    tool: 'k6', endpoint: 'GET /services',
     environment: {
-      node: process.version,
-      platform: `${process.platform} ${process.arch} ${release()}`,
-      cpu: cpus()[0]?.model,
-      logicalCpus: cpus().length,
-      ramGiB: Math.round(totalmem() / 2 ** 30)
+      k6: version, node: process.version, platform: `${process.platform} ${process.arch} ${release()}`,
+      cpu: cpus()[0]?.model, logicalCpus: cpus().length, ramGiB: Math.round(totalmem() / 2 ** 30)
     },
     conditions: {
-      network: 'loopback',
-      processes: 'API e gerador separados na mesma máquina',
-      warmupUsers: 10,
-      warmupSeconds: lab ? 1 : 5,
-      timeoutMs: 3000,
-      requestModel: lab ? 'uma requisição por VU, com pausa de 80 ms e HTTP keep-alive'
-        : 'uma requisição por VU, sem pausa, com HTTP keep-alive'
+      network: 'loopback', processes: 'API e k6 em processos separados na mesma máquina',
+      warmupUsers: 10, warmupSeconds: warmup, pauseMs, timeoutMs: 3000, executor: 'constant-vus'
     },
     experiments: []
   };
-  const consoleLines = createInterface({ input: child.stdout });
-
+  const logs = [];
+  function log(line) { console.log(line); logs.push(line); }
+  const rawReports = [];
+  const stop = () => { worker?.kill(); child.kill(); };
+  for (const event of ['SIGINT', 'SIGTERM', 'disconnect']) process.once(event, stop);
   try {
-    const listening = await Promise.race([
-      once(consoleLines, 'line').then(([line]) => line),
-      closed.then((code) => { throw new Error(`A API encerrou com código ${code}.`); })
+    const [line] = await Promise.race([
+      once(lines, 'line'),
+      closed.then(([code]) => { throw new Error(`A API temporária terminou com código ${code}.`); })
     ]);
-    const origin = /http:\/\/127\.0\.0\.1:\d+/.exec(listening)?.[0];
-    if (!origin) throw new Error(`Endereço da API indisponível. ${listening}`);
-    const url = origin + endpoint;
-    const agent = new Agent();
-    const preflight = await request(url, agent);
-    agent.destroy();
-    if (preflight.status !== 200) throw new Error(`Verificação inicial falhou: ${preflight.status}`);
-
-    if (!lab) await mkdir(evidence, { recursive: true });
-    for (const [name, users] of [['A', 10], ['B', 30]]) {
-      console.log(`Experimento ${name} | GET ${endpoint} | ${users} VUs | ${durationMs / 1000} s`);
-      await experiment(url, report.conditions.warmupUsers, report.conditions.warmupSeconds * 1000);
-      const result = await experiment(url, users, durationMs, true);
-      report.experiments.push({ experiment: name, ...result });
-      console.log(`  concluído: ${result.elapsedSeconds.toFixed(3)} s | ${result.requests} requisições`);
-      console.log(`  média: ${result.meanMs.toFixed(3)} ms | p95: ${result.p95Ms.toFixed(3)} ms | RPS: ${result.requestsPerSecond.toFixed(2)} | erros: ${result.errorPercent.toFixed(3)}%`);
-      if (!lab) await writeFile(join(evidence, 'desempenho.json'), JSON.stringify(report, null, 2) + '\n');
+    const origin = /http:\/\/127\.0\.0\.1:\d+/.exec(line)?.[0];
+    if (!origin || !(await fetch(origin + '/services', { signal: AbortSignal.timeout(3000) })).ok) {
+      throw new Error('A API temporária não está disponível para o teste.');
     }
-    if (lab) console.log('LAB_METRICS ' + JSON.stringify(report));
+    log(version);
+    for (const [name, users] of [['A', 10], ['B', 30]]) {
+      log(`Experimento ${name} | GET /services | ${users} VUs | ${duration} s | aquecimento: ${warmup} s`);
+      await run(origin, 10, warmup);
+      const summary = join(directory, `k6-${name}.json`);
+      const startedAt = new Date().toISOString();
+      const stdout = await run(origin, users, duration, summary, lab);
+      if (stdout) logs.push(stdout);
+      const raw = JSON.parse(await readFile(summary, 'utf8'));
+      const result = { experiment: name, users, startedAt, targetSeconds: duration, ...extract(raw) };
+      report.experiments.push(result);
+      rawReports.push([name, raw]);
+      log(`  concluído: ${result.requests} requisições | média: ${result.meanMs.toFixed(3)} ms | p95: ${result.p95Ms.toFixed(3)} ms | RPS: ${result.requestsPerSecond.toFixed(2)} | erros: ${result.errorPercent.toFixed(3)}%`);
+    }
+    if (lab) {
+      console.log('LAB_METRICS ' + JSON.stringify(report));
+    } else {
+      await mkdir(evidence, { recursive: true });
+      for (const [name, raw] of rawReports) {
+        await writeFile(join(evidence, `k6-${name}.json`), JSON.stringify(raw, null, 2) + '\n');
+      }
+      await writeFile(join(evidence, 'desempenho.json'), JSON.stringify(report, null, 2) + '\n');
+      await writeFile(join(evidence, 'desempenho.txt'), logs.join('\n') + '\n');
+    }
   } finally {
-    consoleLines.close();
+    for (const event of ['SIGINT', 'SIGTERM', 'disconnect']) process.off(event, stop);
+    lines.close();
     child.kill();
     await closed;
     await rm(directory, { recursive: true, force: true });

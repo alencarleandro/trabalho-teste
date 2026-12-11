@@ -1,18 +1,5 @@
-
-> agenda-facil@1.0.0 perf
-> node performance/run.js
-
-Experimento A | GET /services | 10 VUs | 60 s
-  15s | 418777 respostas concluídas
-  30s | 822325 respostas concluídas
-  45s | 1220880 respostas concluídas
-  60s | 1635695 respostas concluídas
-  concluído: 60.001 s | 1635713 requisições
-  média: 0.364 ms | p95: 0.532 ms | RPS: 27261.23 | erros: 0.000%
-Experimento B | GET /services | 30 VUs | 60 s
-  15s | 394906 respostas concluídas
-  30s | 811974 respostas concluídas
-  45s | 1196880 respostas concluídas
-  60s | 1604986 respostas concluídas
-  concluído: 60.001 s | 1605016 requisições
-  média: 1.119 ms | p95: 1.504 ms | RPS: 26749.88 | erros: 0.000%
+k6.exe v2.0.0 (commit/8c3be52cc1, go1.26.3, windows/amd64)
+Experimento A | GET /services | 10 VUs | 60 s | aquecimento: 5 s
+  concluído: 1665437 requisições | média: 0.337 ms | p95: 1.001 ms | RPS: 27757.06 | erros: 0.000%
+Experimento B | GET /services | 30 VUs | 60 s | aquecimento: 5 s
+  concluído: 1599051 requisições | média: 1.100 ms | p95: 2.000 ms | RPS: 26650.40 | erros: 0.000%

@@ -97,25 +97,26 @@
     <section id="carga" class="results block">
       <div class="wrap">
         <div class="section-head"><div><p class="eyebrow">04 / DESEMPENHO</p><h2>O efeito de triplicar a carga</h2></div><p>O p95 indica o tempo em que pelo menos 95% das requisições terminaram.</p></div>
-        <article class="performance"><h3>Experimentos da entrega</h3><p>GET /services, 60 segundos de medição por carga e aquecimento idêntico de 5 segundos. API e gerador na mesma máquina.</p>
+        <article class="performance"><h3>Experimentos com Grafana k6</h3><p>GET /services, 60 segundos de medição por carga e aquecimento idêntico de 5 segundos. API e k6 em processos separados na mesma máquina.</p>
           <div class="performance-grid">
             <div id="p95-chart" class="chart" aria-label="Comparação de p95"></div>
             <div class="table-scroll"><table><thead><tr><th scope="col">Usuários</th><th scope="col">Média</th><th scope="col">p95</th><th scope="col">Req/s</th><th scope="col">Erros</th></tr></thead><tbody id="metrics"></tbody></table></div>
           </div>
           <p id="metrics-status" role="status"></p>
-          <p class="performance-note">Com 30 usuários, o p95 foi 2,83 vezes maior e a vazão caiu 1,88% nesta rodada.</p>
+          <p class="performance-note" id="performance-note"></p>
           <a href="materiais/analise.md">Ler análise</a> <a href="materiais/desempenho.txt">Abrir log de carga</a> <a href="materiais/desempenho.json" download>Baixar dados em JSON</a>
+          <a href="materiais/k6-A.json" download>Resumo nativo k6 · 10 VUs</a> <a href="materiais/k6-B.json" download>Resumo nativo k6 · 30 VUs</a>
         </article>
         <div class="station live-load">
-          <div><h3>Rodada curta ao vivo</h3><p>Compare 10 e 30 usuários virtuais em um servidor temporário. Cada carga mede 8 segundos, com pausa de 80 ms entre requisições de cada usuário. A rodada da entrega usou outras condições.</p><a id="download-live" hidden download="desempenho-laboratorio.json">Baixar esta rodada</a></div>
+          <div><h3>Rodada curta ao vivo com k6</h3><p>Compare 10 e 30 usuários virtuais em um servidor temporário. Cada carga mede 8 segundos, com pausa de 80 ms entre requisições de cada usuário. A rodada da entrega durou 60 segundos por carga e correu sem pausa.</p><a id="download-live" hidden download="desempenho-laboratorio.json">Baixar esta rodada</a></div>
           <div class="runner" data-profile="carga">
             <div class="runner-head"><h3>Progresso e resultados</h3></div>
             <pre tabindex="0">node performance/run.js --laboratorio</pre>
-            <div class="runner-actions"><button class="button primary" type="button" disabled>Rodar 10 e 30 usuários</button><p role="status">Verificando o executor…</p></div>
+            <div class="runner-actions"><button class="button primary" type="button" disabled>Executar k6 com 10 e 30 usuários</button><p role="status">Verificando o executor…</p></div>
           </div>
         </div>
         <div id="live-metrics" class="performance" hidden><h3>Métricas da rodada ao vivo</h3><div class="table-scroll"><table><thead><tr><th scope="col">Usuários</th><th scope="col">Média</th><th scope="col">p95</th><th scope="col">Req/s</th><th scope="col">Erros</th></tr></thead><tbody id="live-rows"></tbody></table></div></div>
-        <details class="cue"><summary>Nota para apresentar</summary><p>Discuta por que o p95 subiu sem ganho de vazão. Os dois processos compartilharam a máquina. Para localizar o gargalo, seria preciso repetir as cargas e medir CPU, memória e atraso do event loop.</p></details>
+        <details class="cue"><summary>Nota para apresentar</summary><p>Compare o p95, a vazão e a taxa de erros. Os processos compartilharam a máquina. Para localizar um gargalo, repita as cargas em máquinas separadas e monitore CPU, memória e atraso do event loop.</p></details>
       </div>
     </section>
     <section id="materiais" class="wrap block materials">
@@ -126,8 +127,8 @@
         <video controls preload="none" playsinline aria-label="Vídeo demonstrativo do AgendaFácil"><source src="materiais/demo.mp4" type="video/mp4"></video>
         <div class="downloads">
           <a href="https://github.com/alencarleandro/trabalho-teste">Ver código e evidências no GitHub <span>GIT</span></a>
-          <a href="materiais/apresentacao.pptx" download>Baixar slides da apresentação <span>PPTX</span></a>
-          <a href="materiais/demo.mp4" download>Baixar vídeo demonstrativo <span>MP4</span></a>
+          <a href="materiais/apresentacao.pptx" download>Baixar slides da rodada original <span>PPTX</span></a>
+          <a href="materiais/demo.mp4" download>Baixar vídeo da rodada original <span>MP4</span></a>
           <a href="materiais/api.txt">Consultar a demonstração da API <span>TXT</span></a>
         </div>
       </div>

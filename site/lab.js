@@ -33,7 +33,13 @@ async function execute(panel) {
       rows.replaceChildren();
       for (const e of job.metrics.experiments) {
         const row = rows.insertRow();
-        for (const v of [e.users,e.meanMs.toFixed(3)+' ms',e.p95Ms.toFixed(3)+' ms',e.requestsPerSecond.toFixed(2),e.errorPercent.toFixed(2)+'%']) row.insertCell().textContent = String(v).replace('.', ',');
+        const format = (value, digits) => value.toLocaleString('pt-BR', {
+          minimumFractionDigits: digits, maximumFractionDigits: digits
+        });
+        for (const value of [e.users, format(e.meanMs, 3) + ' ms', format(e.p95Ms, 3) + ' ms',
+          format(e.requestsPerSecond, 2), format(e.errorPercent, 3) + '%']) {
+          row.insertCell().textContent = value;
+        }
       }
       byId('live-metrics').hidden = false;
       const link = byId('download-live');

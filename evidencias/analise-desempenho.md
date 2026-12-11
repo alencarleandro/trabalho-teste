@@ -1,25 +1,26 @@
-# Desempenho de GET /services
+# Desempenho de GET /services com k6
 
-Os dois experimentos foram executados em 10 de dezembro de 2026, no horário de Brasília. A API e o gerador de carga rodaram em processos separados na mesma máquina Windows x64, com Node.js v24.14.1, Intel Core i5-12400F, 12 CPUs lógicas e 16 GiB de RAM. Cada experimento manteve o mesmo catálogo de três serviços, a mesma rota, conexões HTTP persistentes e cinco segundos de aquecimento com 10 usuários virtuais.
+## Método
 
-| Experimento | Usuários simultâneos | Duração medida | Requisições | Média | p95 | RPS | Taxa de erros |
+O Grafana k6 rodou com o executor `constant-vus` durante 60 segundos com 10 usuários virtuais e outros 60 segundos com 30. Cada carga teve 5 segundos de aquecimento com 10 usuários e usou o mesmo catálogo de três serviços. A API e o k6 rodaram em processos separados na mesma máquina, via loopback. O k6 emitiu uma requisição por vez por usuário virtual, com conexões persistentes e sem pausa.
+
+A média e o p95 vêm de `http_req_duration`. O k6 calcula essa duração somando envio, espera e recebimento da resposta. A vazão é a taxa de `http_reqs` e a taxa de erros é `http_req_failed`. Somente HTTP 200 foi classificado como sucesso. [Referência das métricas do k6](https://grafana.com/docs/k6/latest/using-k6/metrics/reference/)
+
+## Resultados
+
+Medição de 11 de dezembro de 2026, no horário de Brasília. Ambiente: Windows x64, v24.14.1, 12th Gen Intel(R) Core(TM) i5-12400F, 12 CPUs lógicas e 16 GiB de RAM. Versão do gerador: k6 v2.0.0.
+
+| Experimento | Usuários virtuais | Duração medida | Requisições | Média | p95 | Req/s | Erros |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| A | 10 | 60,001 s | 1.635.713 | 0,364 ms | 0,532 ms | 27.261,23 | 0,000% |
-| B | 30 | 60,001 s | 1.605.016 | 1,119 ms | 1,504 ms | 26.749,88 | 0,000% |
+| A | 10 | 60,000 s | 1.665.437 | 0,337 ms | 1,001 ms | 27.757,06 | 0,000% |
+| B | 30 | 60,001 s | 1.599.051 | 1,100 ms | 2,000 ms | 26.650,40 | 0,000% |
 
-## Comparação
+Com 30 usuários, a latência média foi 3,27 vezes a da carga de 10 e o p95 foi 2,00 vezes maior. A vazão caiu 3,99%. O k6 registrou zero erros nas duas cargas.
 
-- A latência média subiu de **0,364 ms para 1,119 ms**, aproximadamente **3,07 vezes**. O p95 subiu de **0,532 ms para 1,504 ms**, aproximadamente **2,83 vezes**.
-- A vazão caiu cerca de **1,88%**, mesmo com três vezes mais usuários. Houve 511,36 requisições a menos por segundo, calculadas com os valores sem arredondamento.
-- Todas as requisições terminaram com HTTP 200. A taxa de erros permaneceu em zero nas duas cargas.
+## Limites e próximos experimentos
 
-O aumento de latência sem ganho de vazão é compatível com saturação nas condições medidas. API e gerador disputaram recursos da mesma máquina e o script não mediu CPU, fila do event loop ou tempo de consulta ao SQLite separadamente. Com uma execução por nível de carga e uma única rota de leitura em um catálogo pequeno, os dados permitem descrever esta rodada. Identificar o gargalo e avaliar escritas concorrentes exige experimentos adicionais.
+Uma rodada por carga e uma única consulta de catálogo descrevem este ensaio. A API e o gerador compartilharam CPU e memória. Como o teste não mediu esses recursos por processo, os números não identificam o gargalo. Um novo ensaio pode repetir cada carga em ordens alternadas, instrumentar CPU e atraso do event loop e executar o k6 em outra máquina.
 
-## Melhorias e novos experimentos
+As medições também podem incluir criação e cancelamento concorrentes com banco isolado. Nesses cenários, separe o HTTP 409 esperado de falhas de infraestrutura e meça a espera por bloqueios no SQLite.
 
-1. Repetir cada carga várias vezes, alternar a ordem e comparar a mediana e a dispersão das métricas. Instrumentar CPU, memória e atraso do event loop em ambos os processos.
-2. Executar o gerador em outra máquina para avaliar a capacidade da API sem compartilhar CPU com o gerador. Manter as condições de rede iguais entre as cargas comparadas.
-3. Medir criação e cancelamento com base isolada, intervalos distintos e um grupo separado de solicitações conflitantes. Distinguir HTTP 409 esperado de falhas internas e medir espera por bloqueios do SQLite.
-4. Experimentar cache da resposta do catálogo, dado que os dados raramente mudam. Comparar com uma nova linha de base para medir o efeito antes de adotar a mudança.
-
-Os dados completos estão em [desempenho.json](desempenho.json) e a execução está registrada em [desempenho.txt](desempenho.txt). O script pode ser repetido com `npm run perf`.
+Consulte os [dados consolidados](desempenho.json), o [log](desempenho.txt) e os resumos nativos do k6 de [10 usuários](k6-A.json) e [30 usuários](k6-B.json). Para reproduzir o ensaio, use `npm run perf`.

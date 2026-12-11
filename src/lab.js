@@ -9,6 +9,11 @@ const profiles = new Map([
   ['carga', { args: ['performance/run.js', '--laboratorio'], timeout: 30_000 }]
 ]);
 
+function stopChild(child) {
+  if (child?.connected) child.disconnect();
+  else child?.kill();
+}
+
 function json(response, status, data) {
   response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   response.end(JSON.stringify(data));
@@ -48,12 +53,15 @@ export function createLab() {
     if (jobs.size > 24) jobs.delete(jobs.keys().next().value);
     const profile = profiles.get(key);
     const child = spawn(process.execPath, profile.args, {
-      cwd, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+      cwd, windowsHide: true, stdio: key === 'carga' ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, NODE_OPTIONS: '', FORCE_COLOR: '0', NODE_NO_WARNINGS: '1' }
     });
     active = child;
     let expired = false;
-    const timeout = setTimeout(() => { expired = true; child.kill(); }, profile.timeout);
+    const timeout = setTimeout(() => {
+      expired = true;
+      stopChild(child);
+    }, profile.timeout);
     let output = '';
     function append(chunk) {
       output = (output + chunk).slice(-30_000);
@@ -77,5 +85,5 @@ export function createLab() {
     });
     return json(response, 202, job);
   }
-  return { handles, send, stop: () => active?.kill() };
+  return { handles, send, stop: () => stopChild(active) };
 }

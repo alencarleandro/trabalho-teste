@@ -141,7 +141,7 @@ async function showMetrics() {
       row.append(users);
       for (const [value, digits, unit] of [
         [result.meanMs, 3, ' ms'], [result.p95Ms, 3, ' ms'],
-        [result.requestsPerSecond, 2, ''], [result.errorPercent, 0, '%']
+        [result.requestsPerSecond, 2, ''], [result.errorPercent, 3, '%']
       ]) row.append(element('td', metricsFormat(digits).format(value) + unit));
       get('metrics').append(row);
       const caption = element('p', result.users + ' usuários · p95 ' + metricsFormat(3).format(result.p95Ms) + ' ms');
@@ -150,6 +150,13 @@ async function showMetrics() {
       meter.value = result.p95Ms;
       meter.setAttribute('aria-label', caption.textContent);
       get('p95-chart').append(caption, meter);
+    }
+    const [first, second] = experiments;
+    if (first?.p95Ms > 0 && first.requestsPerSecond > 0 && second) {
+      const p95 = metricsFormat(2).format(second.p95Ms / first.p95Ms);
+      const variation = 100 * (second.requestsPerSecond / first.requestsPerSecond - 1);
+      const change = new Intl.NumberFormat('pt-BR', { signDisplay: 'exceptZero', maximumFractionDigits: 2 }).format(variation);
+      get('performance-note').textContent = `Com 30 usuários, o p95 foi ${p95}× o da carga de 10 e a vazão variou ${change}%.`;
     }
   } catch {
     get('metrics-status').textContent = 'A tabela de métricas está indisponível.';

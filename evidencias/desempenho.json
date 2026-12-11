@@ -1,6 +1,8 @@
 {
+  "tool": "k6",
   "endpoint": "GET /services",
   "environment": {
+    "k6": "k6.exe v2.0.0 (commit/8c3be52cc1, go1.26.3, windows/amd64)",
     "node": "v24.14.1",
     "platform": "win32 x64 10.0.19045",
     "cpu": "12th Gen Intel(R) Core(TM) i5-12400F",
@@ -9,44 +11,39 @@
   },
   "conditions": {
     "network": "loopback",
-    "processes": "API e gerador separados na mesma máquina",
+    "processes": "API e k6 em processos separados na mesma máquina",
     "warmupUsers": 10,
     "warmupSeconds": 5,
+    "pauseMs": 0,
     "timeoutMs": 3000,
-    "requestModel": "uma requisição por VU, sem pausa, com HTTP keep-alive"
+    "executor": "constant-vus"
   },
   "experiments": [
     {
       "experiment": "A",
       "users": 10,
-      "startedAt": "2026-12-11T02:43:59.845Z",
+      "startedAt": "2026-12-11T04:24:19.055Z",
       "targetSeconds": 60,
-      "elapsedSeconds": 60.001429900000005,
-      "requests": 1635713,
-      "statusCounts": {
-        "200": 1635713
-      },
-      "errors": 0,
-      "meanMs": 0.36403784575890175,
-      "p95Ms": 0.531699999999546,
-      "requestsPerSecond": 27261.233652699997,
-      "errorPercent": 0
+      "elapsedSeconds": 60.0004787,
+      "requests": 1665437,
+      "meanMs": 0.33679768589254744,
+      "p95Ms": 1.0009,
+      "requestsPerSecond": 27757.061878241315,
+      "errorPercent": 0,
+      "errors": 0
     },
     {
       "experiment": "B",
       "users": 30,
-      "startedAt": "2026-12-11T02:45:05.381Z",
+      "startedAt": "2026-12-11T04:25:24.301Z",
       "targetSeconds": 60,
-      "elapsedSeconds": 60.0008771,
-      "requests": 1605016,
-      "statusCounts": {
-        "200": 1605016
-      },
-      "errors": 0,
-      "meanMs": 1.118598328988593,
-      "p95Ms": 1.5043000000005122,
-      "requestsPerSecond": 26749.875628068112,
-      "errorPercent": 0
+      "elapsedSeconds": 60.0010129,
+      "requests": 1599051,
+      "meanMs": 1.1004977230253359,
+      "p95Ms": 2.0004,
+      "requestsPerSecond": 26650.40009682903,
+      "errorPercent": 0,
+      "errors": 0
     }
   ]
 }
