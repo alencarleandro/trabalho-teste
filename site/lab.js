@@ -3,7 +3,10 @@ import './guided-ui.js';
 
 const byId = id => document.getElementById(id);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-const panels = [...document.querySelectorAll('[data-profile]')];
+const buttons = [...document.querySelectorAll('[data-profile] button, [data-run]')];
+const available = new Set();
+const runner = button => byId(button.getAttribute('aria-controls')) ?? button.closest('[data-profile]');
+const profile = button => button.dataset.run ?? runner(button).dataset.profile;
 async function query(path, options) {
   const response = await fetch(new URL('lab/execucoes' + path, document.baseURI), options);
   const data = await response.json();
@@ -11,23 +14,32 @@ async function query(path, options) {
   return data;
 }
 function lock(value) {
-  for (const panel of panels) panel.querySelector('button').disabled = value;
+  for (const button of buttons) button.disabled = value || !available.has(profile(button));
 }
-async function execute(panel) {
+async function execute(button) {
   lock(true);
+  const panel = runner(button);
   const status = panel.querySelector('[role=status]');
   const log = panel.querySelector('pre');
-  status.textContent = 'Iniciando…';
+  const row = button.closest('tr');
+  const rowStatus = row?.querySelector('[role=status]');
+  const title = row?.querySelector('th').textContent;
+  function announce(message) {
+    status.textContent = title ? title + ' · ' + message : message;
+    if (rowStatus) rowStatus.textContent = message;
+  }
+  announce('Iniciando…');
+  log.textContent = 'Aguardando a primeira resposta…';
   try {
-    let job = await query('/' + panel.dataset.profile, {method:'POST', headers:{'x-agendafacil-lab':'1'}});
+    let job = await query('/' + profile(button), {method:'POST', headers:{'x-agendafacil-lab':'1'}});
     while (job.status === 'running') {
-      status.textContent = 'Em execução';
+      announce('Em execução');
       log.textContent = job.output || 'Aguardando a primeira resposta…';
       await wait(450);
       job = await query('/' + job.id);
     }
     log.textContent = job.output;
-    status.textContent = job.status === 'completed' ? 'Execução concluída' : 'Execução falhou';
+    announce(job.status === 'completed' ? 'Execução concluída' : 'Execução falhou');
     if (job.metrics) {
       const rows = byId('live-rows');
       rows.replaceChildren();
@@ -47,13 +59,19 @@ async function execute(panel) {
       link.href = URL.createObjectURL(new Blob([JSON.stringify(job.metrics,null,2)],{type:'application/json'}));
       link.hidden = false;
     }
-  } catch (error) { status.textContent = error.message; }
+  } catch (error) { announce(error.message); }
   finally { await wait(2600); lock(false); }
 }
-query('').then(() => {
-  for (const p of panels) {
-    p.querySelector('[role=status]').textContent = 'Pronto para executar';
-    p.querySelector('button').onclick = () => execute(p);
+query('').then(({profiles}) => {
+  for (const name of profiles) available.add(name);
+  for (const button of buttons) {
+    if (!available.has(profile(button))) continue;
+    runner(button).querySelector('[role=status]').textContent = 'Pronto para executar';
+    button.onclick = () => execute(button);
   }
   lock(false);
-}).catch(() => panels.forEach(p => p.querySelector('[role=status]').textContent = 'Executor indisponível. Consulte as evidências da entrega.'));
+}).catch(() => {
+  for (const panel of new Set(buttons.map(runner))) {
+    panel.querySelector('[role=status]').textContent = 'Executor indisponível. Consulte as evidências da entrega.';
+  }
+});

@@ -60,7 +60,7 @@ Invoke-RestMethod "$base/appointments/availability?serviceId=1&startsAt=$inicio"
 
 ### Desafio 1 · BDD
 
-O arquivo [agendamentos.feature](test/agendamentos.feature) especifica cinco cenários em Gherkin em português. [bdd.test.js](test/bdd.test.js) associa cada frase a uma chamada HTTP ou asserção e executa a especificação com `node:test`. O executor local implementa as palavras-chave usadas na especificação.
+O arquivo [agendamentos.feature](test/agendamentos.feature) especifica cinco cenários em Gherkin em português. [bdd.test.js](test/bdd.test.js) associa cada frase a uma chamada HTTP ou asserção e executa a especificação com `node:test`. No laboratório, cada cenário tem seu próprio botão e exibe a saída da execução individual.
 
 | Cenário | Comportamento verificado |
 |---|---|

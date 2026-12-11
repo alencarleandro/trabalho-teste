@@ -60,30 +60,30 @@
       <div class="wrap">
         <div class="section-head"><div><p class="eyebrow">DESAFIO 1</p><h2>BDD</h2></div><p>Cinco cenários Gherkin exercitam a API por HTTP em um banco de teste.</p></div>
         <div class="guided" data-guided="bdd"></div>
-        <div class="station">
+        <div>
           <div>
             <h3>Sobreposição de horários</h3>
             <dl class="scenario"><dt>Dado</dt><dd>Um corte está reservado das 14h às 14h30.</dd><dt>Quando</dt><dd>Outra pessoa pede uma massagem de 60 minutos às 13h30.</dd><dt>Então</dt><dd>A API responde 409 e o intervalo continua indisponível.</dd></dl>
             <a href="materiais/agendamentos.feature">Abrir especificação Gherkin</a>
           </div>
-          <div class="runner" data-profile="bdd">
-            <div class="runner-head"><h3>Execução automatizada</h3><a href="materiais/bdd.txt">Evidência da execução</a></div>
-            <pre tabindex="0">npm run test:bdd</pre>
-            <div class="runner-actions"><button class="button primary" type="button" disabled>Executar os cinco cenários</button><p role="status">Verificando o executor…</p></div>
-          </div>
         </div>
         <div class="panel evidence">
           <h3>Comportamentos cobertos</h3>
           <div class="table-scroll"><table class="scenario-table">
-            <thead><tr><th scope="col">Cenário</th><th scope="col">Resultado verificado</th></tr></thead>
+            <thead><tr><th scope="col">Cenário</th><th scope="col">Resultado verificado</th><th scope="col">Execução</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Reserva válida</th><td>HTTP 201 e mesma reserva após reiniciar a API.</td></tr>
-              <tr><th scope="row">Data passada</th><td>HTTP 422 e nenhuma reserva gravada.</td></tr>
-              <tr><th scope="row">Horários sobrepostos</th><td>HTTP 409, intervalo ocupado e só a primeira reserva gravada.</td></tr>
-              <tr><th scope="row">Cancelamento</th><td>HTTP 200, status cancelado e nova reserva aceita no horário liberado.</td></tr>
-              <tr><th scope="row">Horários adjacentes</th><td>HTTP 201 quando a nova reserva começa no fim da anterior.</td></tr>
+              <tr><th scope="row">Reserva válida</th><td>HTTP 201 e mesma reserva após reiniciar a API.</td><td><button type="button" class="button outline" data-run="bdd-1" aria-label="Executar cenário de reserva válida" aria-controls="bdd-output" disabled>Executar</button><span class="row-result" role="status"></span></td></tr>
+              <tr><th scope="row">Data passada</th><td>HTTP 422 e nenhuma reserva gravada.</td><td><button type="button" class="button outline" data-run="bdd-2" aria-label="Executar cenário de data passada" aria-controls="bdd-output" disabled>Executar</button><span class="row-result" role="status"></span></td></tr>
+              <tr><th scope="row">Horários sobrepostos</th><td>HTTP 409, intervalo ocupado e só a primeira reserva gravada.</td><td><button type="button" class="button outline" data-run="bdd-3" aria-label="Executar cenário de horários sobrepostos" aria-controls="bdd-output" disabled>Executar</button><span class="row-result" role="status"></span></td></tr>
+              <tr><th scope="row">Cancelamento</th><td>HTTP 200, status cancelado e nova reserva aceita no horário liberado.</td><td><button type="button" class="button outline" data-run="bdd-4" aria-label="Executar cenário de cancelamento" aria-controls="bdd-output" disabled>Executar</button><span class="row-result" role="status"></span></td></tr>
+              <tr><th scope="row">Horários adjacentes</th><td>HTTP 201 quando a nova reserva começa no fim da anterior.</td><td><button type="button" class="button outline" data-run="bdd-5" aria-label="Executar cenário de horários adjacentes" aria-controls="bdd-output" disabled>Executar</button><span class="row-result" role="status"></span></td></tr>
             </tbody>
           </table></div>
+        </div>
+        <div class="runner evidence" id="bdd-output">
+          <div class="runner-head"><h3>Saída do cenário selecionado</h3><a href="materiais/bdd.txt">Evidência da entrega</a></div>
+          <pre tabindex="0">Selecione um cenário na tabela acima.</pre>
+          <p role="status">Verificando o executor…</p>
         </div>
       </div>
     </section>

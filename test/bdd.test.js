@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { availability, booking, fixture } from '../support/fixture.js';
+import { scenarios } from '../support/gherkin.js';
 
 const bruno = { customerName: 'Bruno Lima', customerContact: 'bruno@example.test' };
 const massageStart = '2030-06-10T13:30:00Z';
@@ -87,12 +87,9 @@ const steps = {
   }
 };
 
-const feature = readFileSync(new URL('./agendamentos.feature', import.meta.url), 'utf8');
-const scenarios = feature.split(/^\s*Cenário:\s*/m).slice(1);
 assert.ok(scenarios.length >= 3, 'A especificação deve declarar ao menos três cenários.');
 
-for (const scenario of scenarios) {
-  const [title, ...lines] = scenario.trim().split(/\r?\n/);
+for (const { title, lines } of scenarios) {
   test(title, async (context) => {
     const state = { api: await fixture(context) };
     const keywords = [];

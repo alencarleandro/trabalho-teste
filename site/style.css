@@ -170,3 +170,12 @@ footer span{color:var(--soft);font-size:.84rem;font-weight:500}
 .scenario-table { white-space: normal; }
 .scenario-table th, .scenario-table td { text-align: left; vertical-align: top; }
 .scenario-table th:first-child { min-width: 132px; }
+.scenario-table td:last-child { width: 126px; }
+.scenario-table .button { min-height: 36px; padding: 6px 10px; }
+.row-result { display: block; margin-top: 5px; color: var(--soft); font-size: .8rem; overflow-wrap: anywhere; }
+.row-result:empty { display: none; }
+@media (max-width: 560px) {
+  .scenario-table th, .scenario-table td { padding: 9px 6px; }
+  .scenario-table th:first-child { min-width: auto; }
+  .scenario-table td:last-child { width: 86px; }
+}

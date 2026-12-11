@@ -1,10 +1,14 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { scenarios } from '../support/gherkin.js';
 
 const cwd = fileURLToPath(new URL('../', import.meta.url));
 const profiles = new Map([
-  ['bdd', { args: ['--test', '--test-reporter=spec', 'test/bdd.test.js'], timeout: 15_000 }],
+  ...scenarios.map(({ id, title }) => [id, {
+    args: ['--test', '--test-reporter=spec', '--test-name-pattern=^' + RegExp.escape(title) + '$', 'test/bdd.test.js'],
+    timeout: 15_000
+  }]),
   ['falhas', { args: ['--test', '--test-reporter=spec', 'test/faults.test.js'], timeout: 15_000 }],
   ['carga', { args: ['performance/run.js', '--laboratorio'], timeout: 30_000 }]
 ]);
@@ -30,8 +34,7 @@ export function createLab() {
     if (request.method === 'GET' && path === '/lab/execucoes') {
       return json(response, 200, { profiles: [...profiles.keys()] });
     }
-    const match = /^\/lab\/execucoes\/(bdd|falhas|carga|[a-f0-9-]{36})$/.exec(path);
-    const key = match?.[1];
+    const key = path.slice('/lab/execucoes/'.length);
     if (request.method === 'GET' && jobs.has(key)) {
       return json(response, 200, jobs.get(key));
     }
